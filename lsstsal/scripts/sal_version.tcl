@@ -11,8 +11,8 @@
 #\code
 
 if { [info exists SALVERSION] == 0 } {
-  cd $env(TS_SAL_DIR)
-  set SALVERSION [string trim [exec git describe --tags --dirty] "v"]
+  set version_file [open $env(TS_SAL_DIR)/version r]
+  set SALVERSION [read -nonewline $version_file]
   set SAL_BASE_DIR $env(SAL_DIR)/scripts
   set SAL_CMAKE_DIR $SAL_BASE_DIR/code/simd/cmake
 }

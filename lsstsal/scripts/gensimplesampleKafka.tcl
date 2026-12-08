@@ -778,7 +778,9 @@ global SAL_WORK_DIR OPTIONS ONEDONECPP ONEDONEJAVA SAL_DIR AVRO_RELEASE LSST_SAL
              if { [file tail $i] != "[set base]_hash_table.json" } {
               puts stdout "Processing $i"
               set flat $flatdir/[file tail $i]
-              exec python $SAL_DIR/flatten_avro_unions.py $i $flat
+              puts stdout "Executing flatten_avro_unions"
+              exec python3 $SAL_DIR/flatten_avro_unions.py $i $flat
+              puts stdout "Executing avrogencpp"
               exec avrogencpp -i $flat -o $SAL_WORK_DIR/[set base]/cpp/src/[file rootname [file tail $i]].hh -n $base
              }
             }
