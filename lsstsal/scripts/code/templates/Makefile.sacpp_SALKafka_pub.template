@@ -4,8 +4,6 @@
 CFG = Release
 
 ifeq ($(CFG), Release)
-CC            = gcc
-CXX           = g++
 LD            = $(CXX) $(CCFLAGS) $(CPPFLAGS)
 AR            = ar
 PICFLAGS      = -fPIC
@@ -51,8 +49,6 @@ LINK.cc       = $(LD) $(LDFLAGS)
 EXPORTFLAGS   = 
 endif
 ifeq ($(CFG), Debug)
-CC            = gcc
-CXX           = g++
 LD            = $(CXX) $(CCFLAGS) $(CPPFLAGS)
 AR            = ar
 PICFLAGS      = -fPIC

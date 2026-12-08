@@ -6,8 +6,6 @@ CFG = Release
 MKDIR         = mkdir -p
 
 ifeq ($(CFG), Release)
-CC            = gcc
-CXX           = g++
 LD            = $(CXX) $(CCFLAGS) $(CPPFLAGS)
 AR            = ar
 PICFLAGS      = -fPIC
@@ -45,8 +43,6 @@ DYNAMICFLAGS  = -DOSPL_BUILDEXAMPLE_LIB
 EXPORTFLAGS   = $(DYNAMICFLAGS)
 endif
 ifeq ($(CFG), Debug)
-CC            = gcc
-CXX           = g++
 LD            = $(CXX) $(CCFLAGS) $(CPPFLAGS)
 AR            = ar
 PICFLAGS      = -fPIC

@@ -197,8 +197,6 @@ proc insertTelemetryMakeFile { subsys file_writer } {
     puts $file_writer "CFG = Release"
 
     puts $file_writer "ifeq (\$(CFG), Release)"
-    puts $file_writer "CC            = gcc"
-    puts $file_writer "CXX           = g++"
     puts $file_writer "LD            = \$(CXX) \$(CCFLAGS) \$(CPPFLAGS)"
     puts $file_writer "AR            = ar"
     puts $file_writer "PICFLAGS      = -fPIC"
