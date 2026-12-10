@@ -13,10 +13,10 @@ OBJEXT        = .o
 SHLIBEXT      = .so
 OUTPUT_OPTION = -o "$@"
 COMPILE.c     = $(CC) $(CFLAGS) $(CPPFLAGS) -c
-COMPILE.cc    = $(CXX) $(CCFLAGS) $(CPPFLAGS) -c
-LDFLAGS       = -g -shared -fPIC -L"." -L"$(OSPL_HOME)/lib" -Wl,-rpath,\$$ORIGIN -Wl,-rpath,\$$ORIGIN/$(OSPL_HOME)/lib -L../cpp
+COMPILE.cc    = $(CXX) $(CXXFLAGS) $(CCFLAGS) $(CPPFLAGS) -c
+LDFLAGS       = -g -shared -fPIC -Wl,-rpath,\$$ORIGIN -L../cpp
 # -L"$(SAL_WORK_DIR)/lib" -llibSAL_SALData
-EXEFLAGS      = -g -fPIC -L"." -L"$(OSPL_HOME)/lib" -Wl,-rpath,\$$ORIGIN -Wl,-rpath,\$$ORIGIN/$(OSPL_HOME)/lib -L../cpp
+EXEFLAGS      = -g -fPIC -Wl,-rpath,\$$ORIGIN -L../cpp
 # -L"$(SAL_WORK_DIR)/lib" -llibSAL_SALData
 CCC           = $(CXX)
 MAKEFILE      = Makefile.sacpp_SALData_labview
@@ -53,8 +53,8 @@ PICFLAGS      = -fPIC
 OBJEXT        = .o
 OUTPUT_OPTION = -o "$@"
 COMPILE.c     = $(CC) $(CFLAGS) $(CPPFLAGS) -c -g
-COMPILE.cc    = $(CXX) $(CCFLAGS) $(CPPFLAGS) -c -g
-LDFLAGS       = -g -L"." -L"$(OSPL_HOME)/lib" -Wl,-rpath,\$$ORIGIN -Wl,-rpath,\$$ORIGIN/$(OSPL_HOME)/lib
+COMPILE.cc    = $(CXX) $(CXXFLAGS) $(CCFLAGS) $(CPPFLAGS) -c -g
+LDFLAGS       = -g -Wl,-rpath,\$$ORIGIN
 CCC           = $(CXX)
 MAKEFILE      = Makefile.sacpp_SALData_labview
 DEPENDENCIES  = 

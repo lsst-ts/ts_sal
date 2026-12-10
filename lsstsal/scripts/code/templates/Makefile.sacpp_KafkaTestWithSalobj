@@ -9,8 +9,8 @@ OBJEXT        = .o
 SHLIBEXT      = .so
 OUTPUT_OPTION = -o "$@"
 COMPILE.c     = $(CC) $(CFLAGS) $(CPPFLAGS) -c
-COMPILE.cc    = $(CXX) $(CCFLAGS) $(CPPFLAGS) -c
-LDFLAGS       = -fPIC -L"." -L"$(LSST_SAL_PREFIX)/lib" -L"$(CONDA_PREFIX)/lib" -Wl,-rpath,\$$ORIGIN -L"$(SAL_WORK_DIR)/lib"
+COMPILE.cc    = $(CXX) $(CXXFLAGS) $(CCFLAGS) $(CPPFLAGS) -c
+LDFLAGS       = -fPIC -Wl,-rpath,\$$ORIGIN
 CCC           = $(CXX)
 MAKEFILE      = Makefile.sacpp_TestWithSalobj
 DEPENDENCIES  = 
@@ -28,17 +28,8 @@ EXEEXT        =
 LIBPREFIX     = lib
 LIBSUFFIX     = 
 GENFLAGS      = -g
-# libschemaregistry replaces libserdes. Because libschemaregistry is a static
-# archive, its vcpkg-built transitive deps (abseil, cpr, curl, ssl, boost,
-# compression) must be linked explicitly. These archives reference each
-# other's symbols, so their order on the link line matters to the linker;
-# --start-group/--end-group makes the linker re-scan them until all those
-# cross-references resolve, so the order among them no longer matters.
-# LIBSCHEMAREGISTRY_VCPKG_LIB defaults to the SAL prefix; until the build
-# helper copies the vcpkg deps there, override it to the vcpkg_installed lib
-# dir.
-LIBSCHEMAREGISTRY_VCPKG_LIB ?= $(LSST_SAL_PREFIX)/lib
-LIBSCHEMAREGISTRY_LDLIBS = -Wl,--start-group $(LSST_SAL_PREFIX)/lib/libschemaregistry.a $(wildcard $(LIBSCHEMAREGISTRY_VCPKG_LIB)/libabsl_*.a) $(LIBSCHEMAREGISTRY_VCPKG_LIB)/libcpr.a $(LIBSCHEMAREGISTRY_VCPKG_LIB)/libcurl.a $(LIBSCHEMAREGISTRY_VCPKG_LIB)/libz.a $(LIBSCHEMAREGISTRY_VCPKG_LIB)/libbz2.a $(LIBSCHEMAREGISTRY_VCPKG_LIB)/liblzma.a $(LIBSCHEMAREGISTRY_VCPKG_LIB)/libzstd.a -Wl,--end-group
+# Libraries must be installed in standard paths, otherwise cross compiling will not work.
+LIBSCHEMAREGISTRY_LDLIBS = -Wl,--start-group -lschemaregistry $(shell pkg-config --libs absl_flat_hash_map absl_raw_hash_set absl_strings absl_status) -lcpr -lcurl -lz -lbz2 -llzma -lzstd -Wl,--end-group
 LDLIBS        = -ldl -lrt -lpthread -lboost_filesystem -lboost_iostreams -lboost_program_options -lboost_regex -lboost_system -lsnappy $(LIBSCHEMAREGISTRY_LDLIBS) -lrdkafka++ -lrdkafka -lavrocpp -lsasl2 -lssl -lcrypto -llz4
 OBJS          =  .obj/sacpp_TestWithSalobj$(OBJEXT) .obj/SAL_Test$(OBJEXT)
 SRC           =  ../src/sacpp_TestWithSalobj.cpp ../src/SAL_Test.cpp
