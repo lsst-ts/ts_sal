@@ -50,3 +50,5 @@ python/*.so
 .out
 *.log
 java_tests/target
+__pycache__/
+*.pyc
