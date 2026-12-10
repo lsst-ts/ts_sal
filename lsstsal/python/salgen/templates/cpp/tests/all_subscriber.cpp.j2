@@ -1,0 +1,55 @@
+/*
+ * This file contains an implementation of all the commands defined within the
+ * {{ subsys }} subsystem generated via gentelemetrytestsinglefilescpp.tcl.
+ *
+ ***/
+#include <string>
+#include <sstream>
+#include <string>
+#include <time.h>
+#include <stdlib.h>
+#include "SAL_{{ subsys }}.h"
+using namespace {{ subsys }};
+
+/* entry point exported and demangled so symbol can be found in shared library */
+extern "C"
+{
+  int test_{{ subsys }}_all_telemetry();
+}
+int test_{{ subsys }}_all_telemetry()
+{
+{% include "_keyed_mgr.j2" %}
+{% for t in topics %}
+  mgr.salTelemetrySub("{{ subsys }}_{{ t.alias }}");
+{% endfor %}
+ cout << "===== {{ subsys }} subscribers ready =====" << endl;
+{% for t in topics %}
+  cout << "=== {{ subsys }}_{{ t.alias }} start of topic ===" << endl;
+  {
+    {{ subsys }}_{{ t.alias }}C SALInstance;
+    int status = -1;
+    int count = 0;
+  struct timespec delay_10ms;
+  delay_10ms.tv_sec = 0;
+  delay_10ms.tv_nsec = 10000000;
+    while (count < 10) {
+      status = mgr.getNextSample_{{ t.alias }}(&SALInstance);
+      if (status == SAL__OK) {
+{% for line in t.sub %}
+        {{ line | trim }}
+{% endfor %}
+        nanosleep(&delay_10ms,NULL);
+        ++count;
+      }
+    }
+  }
+  cout << "=== {{ subsys }}_{{ t.alias }} end of topic ===" << endl;
+{% endfor %}
+  /* Remove the DataWriters etc */
+  mgr.salShutdown();
+  return 0;
+}
+int main (int argc, char *argv[])
+{
+  return test_{{ subsys }}_all_telemetry();
+}

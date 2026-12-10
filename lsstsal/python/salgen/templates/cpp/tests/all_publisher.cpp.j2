@@ -1,0 +1,42 @@
+/*
+ * This file contains an implementation of all the commands defined within the
+ * {{ subsys }} subsystem generated via gentelemetrytestsinglefilescpp.tcl.
+ *
+ ***/
+#include <string>
+#include <sstream>
+#include <string>
+#include <time.h>
+#include <stdlib.h>
+#include "SAL_{{ subsys }}.h"
+using namespace {{ subsys }};
+int main (int argc, char *argv[])
+{
+{% include "_keyed_mgr.j2" %}
+{% for t in topics %}
+  mgr.salTelemetryPub("{{ subsys }}_{{ t.alias }}");
+{% endfor %}
+  cout << "===== {{ subsys }} all publishers ready =====" << endl;
+{% for t in topics %}
+
+  {
+    cout << "=== {{ subsys }}_{{ t.alias }} start of topic ===" << endl;
+    int iseq = 0;
+  struct timespec delay_1s;
+  delay_1s.tv_sec = 1;
+  delay_1s.tv_nsec = 0;
+    {{ subsys }}_{{ t.alias }}C myData;
+    while (iseq < 10) {
+{% for line in t.pub %}
+    {{ line | trim }}
+{% endfor %}
+      iseq++;
+      mgr.putSample_{{ t.alias }}(&myData);
+      nanosleep(&delay_1s,NULL);
+    }
+    cout << "=== {{ subsys }}_{{ t.alias }} end of topic ===" << endl;
+  }
+{% endfor %}
+  mgr.salShutdown();
+  return 0;
+}

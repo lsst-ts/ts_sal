@@ -1,0 +1,39 @@
+
+%global __os_install_post %{nil}
+%define debug_package %{nil}
+%define _build_id_links none
+%define name			ts_sal_ATruntime
+%define summary			SAL Aux Telescope runtime meta package
+%define license			GPL
+%define group			LSST Telescope and Site
+%define vendor			LSST
+%define packager		dmills@lsst.org
+
+Name:      %{name}
+Version: {{ rpmversion }}
+Release: {{ release }}%{?dist}
+Packager:  %{packager}
+Vendor:    %{vendor}
+License:   %{license}
+Summary:   %{summary}
+Group:     %{group}
+AutoReqProv: no
+#Source:    %{source}
+URL:       %{url}
+Prefix:    %{_prefix}
+Buildroot: %{buildroot}
+Requires: ts_sal_utilsKafka
+
+{% for name in requires %}
+Requires: {{ name }} = {{ rpmversion }}
+{% endfor %}
+
+%description
+This metapackage is used to install all the SAL Aux telescope related runtime packages at once
+
+%setup -c -T
+
+%install
+
+%files
+

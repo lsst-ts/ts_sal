@@ -1,0 +1,89 @@
+
+typedef signed char int8_t;
+typedef short int int16_t;
+typedef int int32_t;
+typedef long int int64_t;
+typedef unsigned char uint8_t;
+typedef unsigned short int uint16_t;
+typedef unsigned int uint32_t;
+typedef unsigned long int uint64_t;
+typedef unsigned char bool_t;
+typedef struct {
+	int size;
+	bool_t data[1];
+} BooleanArray;
+typedef BooleanArray** BooleanArrayHdl;
+
+
+typedef struct {
+	int size;
+	int8_t data[1];
+} I8Array;
+typedef I8Array** I8ArrayHdl;
+
+typedef struct {
+	int size;
+	int16_t data[1];
+} I16Array;
+typedef I16Array** I16ArrayHdl;
+
+typedef struct {
+	int size;
+	int data[1];
+} I32Array;
+typedef I32Array** I32ArrayHdl;
+
+typedef struct {
+	int size;
+	int64_t data[1];
+} I64Array;
+typedef I64Array** I64ArrayHdl;
+
+typedef struct {
+	int size;
+	uint8_t data[1];
+} U8Array;
+typedef U8Array** U8ArrayHdl;
+
+typedef struct {
+	int size;
+	uint16_t data[1];
+} U16Array;
+typedef U16Array** U16ArrayHdl;
+
+typedef struct {
+	int size;
+	uint32_t data[1];
+} U32Array;
+typedef U32Array** U32ArrayHdl;
+
+typedef struct {
+	int size;
+	uint64_t data[1];
+} U64Array;
+typedef U64Array** U64ArrayHdl;
+
+typedef struct {
+	int size;
+	float data[1];
+} SGLArray;
+typedef SGLArray** SGLArrayHdl;
+
+typedef struct {
+	int size;
+	double data[1];
+} DBLArray;
+typedef DBLArray** DBLArrayHdl;
+
+typedef struct {
+	int size;
+	char data[1];
+} Str;
+typedef Str** StrHdl;
+
+typedef struct {
+	int size;
+	StrHdl data[1];
+} StrArray;
+typedef StrArray** StrArrayHdl;
+

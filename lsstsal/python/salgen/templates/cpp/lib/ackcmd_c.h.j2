@@ -1,0 +1,13 @@
+
+struct {{ subsys }}_ackcmdC
+{
+      double            private_rcvStamp;
+      int               ack;
+      int               error;
+      std::string       result;
+      std::string       identity;
+      long              origin;
+      long              cmdtype;
+      double            timeout;
+};
+

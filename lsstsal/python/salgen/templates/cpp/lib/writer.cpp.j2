@@ -1,0 +1,77 @@
+     auto& avro_schema = sal[actorIdx].avroSchema;
+     avro::EncoderPtr e = avro::validatingEncoder(avro_schema, avro::binaryEncoder());
+     const avro::OutputStreamPtr out = avro::memoryOutputStream();
+     e->init(*out.get());
+     unsigned long outsize;
+     avro::encode(*e,{{ instance }});
+     std::vector<char> buffer;
+     auto v = avro::snapshot(*out.get());
+     auto framing = schemaregistry::serdes::SchemaId(schemaregistry::serdes::SerdeFormat::Avro, sal[actorIdx].avroSchemaId).idToBytes();
+     buffer.insert(buffer.end(), framing.begin(), framing.end());
+     buffer.insert(buffer.end(), v->begin(), v->end());
+     outsize = buffer.size();
+     std::string idname = "{\"name\":\"" + std::string(CSC_identity) + "\",";
+     std::string ts = sal[actorIdx].topicName;
+     std::string tname = "\"topic\":\"" + ts + "\"";
+     std::string cbrk = "}";
+#ifdef SAL_SUBSYSTEM_IS_KEYED
+     std::string ixname = "\"index\":\"" + std::to_string(salIndex) + "\",";
+     std::string topicKey = idname + ixname + tname + cbrk;
+#else
+     std::string topicKey = idname + tname + cbrk;
+#endif
+{% if ack %}
+     RdKafka::ErrorCode resp =
+           publisherCmdEvt->produce(sal[actorIdx].avroName, RdKafka::Topic::PARTITION_UA,
+                                 RdKafka::Producer::RK_MSG_COPY,
+                                 buffer.data(), outsize,
+                                 topicKey.c_str(), topicKey.size() , 0, 0);
+     if (resp != RdKafka::ERR_NO_ERROR) {
+       std::cerr << "% Produce failed: " << RdKafka::err2str(resp)
+                 << std::endl;
+     } else {
+       if (debugLevel >1) {
+         std::cout << "% Produced ack message (" << topicKey << ":" << outsize << " bytes)"
+                 << std::endl;
+       }
+     }
+     publisherCmdEvt->poll(0);
+     if (cmdevtFlushMS > 0) {
+        publisherCmdEvt->flush(cmdevtFlushMS);
+     }
+{% else %}
+     RdKafka::ErrorCode resp;
+     if (sal[actorIdx].cmdevt) {
+       resp =
+           publisherCmdEvt->produce(sal[actorIdx].avroName, RdKafka::Topic::PARTITION_UA,
+                                 RdKafka::Producer::RK_MSG_COPY,
+                                 buffer.data(), outsize,
+                                 topicKey.c_str(), topicKey.size() , 0, 0);
+     } else {
+       resp =
+           publisher->produce(sal[actorIdx].avroName, RdKafka::Topic::PARTITION_UA,
+                                 RdKafka::Producer::RK_MSG_COPY,
+                                 buffer.data(), outsize,
+                                 NULL, 0, 0, 0);
+     }
+     if (resp != RdKafka::ERR_NO_ERROR) {
+       std::cerr << "% Produce failed: " << RdKafka::err2str(resp)
+                 << std::endl;
+     } else {
+       if (debugLevel >1) {
+         std::cout << "% Produced message (" << topicKey << ":" << outsize << ") bytes)"
+                 << std::endl;
+       }
+     }
+     if (sal[actorIdx].cmdevt) {
+       publisherCmdEvt->poll(0);
+       if (cmdevtFlushMS > 0) {
+         publisherCmdEvt->flush(cmdevtFlushMS);
+       }
+     } else {
+       publisher->poll(0);
+       if (telemetryFlushMS > 0) {
+         publisher->flush(telemetryFlushMS);
+       }
+     }
+{% endif %}

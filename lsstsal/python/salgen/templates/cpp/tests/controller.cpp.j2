@@ -1,0 +1,75 @@
+
+
+/*
+ * This file contains the implementation for the {{ subsys }}_{{ alias }} controller test.
+ *
+ ***/
+
+#include <string>
+#include <sstream>
+#include <iostream>
+#include <time.h>
+#include "SAL_{{ subsys }}.h"
+#include <stdlib.h>
+#include <unistd.h>
+
+/* entry point exported and demangled so symbol can be found in shared library */
+extern "C"
+{
+  int test_{{ subsys }}_{{ alias }}_controller();
+}
+
+int test_{{ subsys }}_{{ alias }}_controller()
+{ 
+  struct timespec delay_1ms;
+  delay_1ms.tv_sec = 0;
+  delay_1ms.tv_nsec = 1000000;
+  int cmdId = -1;
+  int timeout = 1;
+  {{ subsys }}_command_{{ alias }}C SALInstance;
+{% if keyed %}
+
+  int salIndex = 1;
+  if (getenv("LSST_{{ subsys | upper }}_ID") != NULL) {
+     sscanf(getenv("LSST_{{ subsys | upper }}_ID"),"%d",&salIndex);
+  } 
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}(salIndex);
+{% else %}
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}();
+{% endif %}
+
+  mgr.setDebugLevel(9);
+  mgr.salProcessor("{{ subsys }}_command_{{ alias }}");
+  cout << "=== {{ subsys }}_{{ alias }} controller ready " << endl;
+
+  while (1) {
+    // receive command
+    cmdId = mgr.acceptCommand_{{ alias }}(&SALInstance);
+    if (cmdId > 0) {
+       cout << "=== command {{ alias }} received = " << endl;
+
+{% for line in csub %}
+    {{ line }}
+{% endfor %}
+
+       if (timeout > 0) {
+          mgr.ackCommand_{{ alias }}(cmdId, SAL__CMD_INPROGRESS, 0, "Ack : OK");
+          nanosleep(&delay_1ms,NULL);
+       }       
+       mgr.ackCommand_{{ alias }}(cmdId, SAL__CMD_COMPLETE, 0, "Done : OK");
+    }
+     nanosleep(&delay_1ms,NULL);
+  }
+
+  /* Remove the DataWriters etc */
+  sleep(1);
+  mgr.salShutdown();
+
+  return 0;
+}
+
+int main (int argc, char *argv[])
+{
+  return test_{{ subsys }}_{{ alias }}_controller();
+}
+

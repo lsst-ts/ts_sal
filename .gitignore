@@ -52,3 +52,4 @@ python/*.so
 java_tests/target
 __pycache__/
 *.pyc
+cpp_tests/build/

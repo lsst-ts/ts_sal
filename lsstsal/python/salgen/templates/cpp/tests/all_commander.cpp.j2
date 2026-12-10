@@ -1,0 +1,44 @@
+/*
+* This file contains an implementation of all the commands defined within the
+* {{ subsys }} subsystem generated via gencommandtestsinglefilescpp.tcl
+*
+ ***/
+#include <string>
+#include <sstream>
+#include <iostream>
+#include <time.h>
+#include <stdlib.h>
+#include "SAL_{{ subsys }}.h"
+using namespace {{ subsys }};
+int main (int argc, char *argv[])
+{
+{% include "_keyed_mgr.j2" %}
+{% for t in topics %}
+  mgr.salCommand("{{ subsys }}_command_{{ t.alias }}");
+{% endfor %}
+  cout << "===== {{ subsys }} all commanders ready =====" << endl;
+{% for t in topics %}
+  {
+    cout << "=== {{ subsys }}_{{ t.alias }} start of topic ===" << endl;
+    int cmdId;
+    int iseq=0;
+    int timeout=10;
+    struct timespec delay_500ms;
+    delay_500ms.tv_sec = 0;
+    delay_500ms.tv_nsec = 500000000;
+    int status=0;
+    {{ subsys }}_command_{{ t.alias }}C myData;
+{% for line in t.pub %}
+    {{ line | trim }}
+{% endfor %}
+    cmdId = mgr.issueCommand_{{ t.alias }}(&myData);
+    cout << "=== {{ subsys }}_{{ t.alias }} end of topic ===" << endl;
+    nanosleep(&delay_500ms,NULL);
+    status = mgr.waitForCompletion_{{ t.alias }}(cmdId, timeout);
+    cout << status << endl;
+  }
+
+{% endfor %}
+  mgr.salShutdown();
+  exit(0);
+}

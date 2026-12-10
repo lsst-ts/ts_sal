@@ -1,0 +1,44 @@
+Name: {{ subsys }}
+Version: {{ rpmversion }}
+Release: {{ release }}%{?dist}
+Summary: SAL runtime for {{ subsys }} Subsystem
+Vendor: LSST
+License: GPL
+URL: http://project.lsst.org/ts
+Group: Telescope and Site SAL
+AutoReqProv: no
+Source0: {{ subsys }}-{{ rpmversion }}.tgz
+Prefix: /opt
+BuildRoot: {{ work_dir }}/rpmbuild/%{name}-%{version}-{{ release }}
+Packager: dmills@lsst.org
+Requires: ts_sal_utilsKafka
+%global __os_install_post %{nil}
+%define debug_package %{nil}
+%define _build_id_links none
+%description
+This is a SAL runtime and build environment for the LSST {{ subsys }} subsystem.
+It provides shared libraries , jar files , include files and documentation
+for the middleware interface.
+
+%prep
+
+%setup
+
+%build
+
+%install
+cp -fr * %{buildroot}/.
+
+%files
+{% for f in files %}
+{{ f }}
+{% endfor %}
+
+
+%clean
+rm -fr $RPM_BUILD_ROOT
+
+%post
+%postun
+%changelog
+

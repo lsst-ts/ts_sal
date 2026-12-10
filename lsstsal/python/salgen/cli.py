@@ -112,7 +112,8 @@ def run(config: Config, subsystems: list[str]) -> None:
         for subsys in subsystems:
             iface = Interface.load(config, subsys)
             if "cpp" in opts:
-                _step("cpp", "generate_sal_cpp")(config, sysdict, iface)
+                programs = _step("cpp", "generate_sal_cpp")(config, sysdict, iface)
+                _step("build", "build_sal_cpp")(config, sysdict, iface, programs)
             if "java" in opts:
                 _step("java", "generate_sal_java")(config, sysdict, iface)
 

@@ -1,0 +1,98 @@
+void SAL_SALData::initSalActors ()
+{
+    for (int i=0; i<SAL__ACTORS_MAXCOUNT;i++) {
+      sal[i].isReader = false;
+      sal[i].isWriter = false;
+      sal[i].isCommand = false;
+      sal[i].isEventReader = false;
+      sal[i].isProcessor = false;
+      sal[i].isEventReader = false;
+      sal[i].isEventWriter = false;
+      sal[i].isActive = false;
+      sal[i].maxSamples = 1000;
+      sal[i].sampleAge = 1.0e20;
+      sal[i].hasSchema = false;
+      sal[i].avroSchemaId = 0;
+      sal[i].cmdevt = false;
+      sal[i].historyDepth = 0;
+    }
+{% for t in topics %}
+    strcpy(sal[{{ loop.index0 }}].topicHandle,"{{ base }}_{{ t.name }}{{ t.revcode }}");
+    strcpy(sal[{{ loop.index0 }}].topicName,"{{ base }}_{{ t.name }}");
+    sal[{{ loop.index0 }}].avroName = "{{ avro_ns }}{{ base }}.{{ t.name }}";
+{% if t.kind == "command" %}
+   sal[{{ loop.index0 }}].historyDepth=0;
+   sal[{{ loop.index0 }}].cmdevt = true;
+{% elif t.kind == "logevent" %}
+   sal[{{ loop.index0 }}].historyDepth=1;
+   sal[{{ loop.index0 }}].cmdevt = true;
+{% endif %}
+{% if base == "Test" %}
+   sal[{{ loop.index0 }}].historyDepth=5000;
+{% endif %}
+{% endfor %}
+}
+
+string SAL_SALData::getSALVersion()
+{
+    return "{{ sal_version }}";
+}
+
+string SAL_SALData::getXMLVersion()
+{
+    return "{{ xml_version }}";
+}
+
+string SAL_SALData::getKAFKAVersion()
+{
+     string kafkaversion;
+     char *kafkarelease = getenv("KAFKA_RELEASE");
+     if (kafkarelease == NULL) {
+        throw std::runtime_error("getKAFKAVersion failed: KAFKA_RELEASE environment not setup");
+     }
+     kafkaversion = kafkarelease;
+     return kafkaversion;
+}
+
+string SAL_SALData::getOSPLVersion()
+{
+    return "0.0.0";
+}
+
+string SAL_SALData::getAVROVersion()
+{
+    return "{{ avro_release }}";
+}
+
+ salReturn SAL_{{ base }}::salTypeSupport(char *topicName)
+ {
+{% for t in topics %}
+  if (strncmp("{{ base }}",topicName,{{ base|length }}) == 0) {
+    if ( strcmp("{{ base }}_{{ t.name }}",topicName) == 0) {
+       return SAL__OK;
+     }
+  }
+{% endfor %}
+    return SAL__ERR;
+  }
+ salReturn SAL_{{ base }}::salTypeSupport(int actorIdx)
+  {
+{% for t in topics %}
+    if ( actorIdx == SAL__{{ base }}_{{ t.name }}_ACTOR ) {
+      return SAL__OK;
+    }
+{% endfor %}
+  return SAL__ERR;
+}
+{% for title, names in (("Command", commands), ("Event", events), ("Telemetry", telemetry)) %}
+
+std::vector<std::string> SAL_{{ base }}::get{{ title }}Names()
+{
+    std::vector<std::string> it;
+{% for n in names %}
+    it.push_back("{{ n }}");
+{% endfor %}
+    return it;
+}
+
+{% endfor %}

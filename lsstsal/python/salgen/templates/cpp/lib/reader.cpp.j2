@@ -1,0 +1,79 @@
+   numSamples = 0;
+   std::string errstr;
+   if ( strcmp("{{ name }}","ackcmd") == 0) {
+      actorIdx = SAL__{{ base }}_ackcmd_ACTOR;
+   } else {
+      actorIdx = SAL__{{ base }}_{{ name }}_ACTOR;
+   }
+   RdKafka::Message *message = sal[actorIdx].subscriber->consume(1);
+   int len = static_cast<int> (message->len());
+   switch (message->err()) {
+   case RdKafka::ERR__TIMED_OUT:
+   {
+    break;
+   }
+
+   case RdKafka::ERR_NO_ERROR:
+   {
+    /* Read message */
+   const uint8_t* payload = (const uint8_t*) message->payload();
+   if (debugLevel > 1) {
+     std::cout << "Read msg at offset " << message->offset() << std::endl;
+     if (message->key()) {
+       std::cout << "Key: " << *message->key() << std::endl;
+     }
+   }
+   headers = message->headers();
+   if (headers) {
+      std::vector<RdKafka::Headers::Header> hdrs = headers->get_all();
+     for (size_t i = 0; i < hdrs.size(); i++) {
+        const RdKafka::Headers::Header hdr = hdrs[i];
+
+      if (debugLevel > 1) {
+       if (hdr.value() != NULL)
+         printf(" Header: %s = %i, %s", hdr.key().c_str(),
+                (int)hdr.value_size(), (const char *)hdr.value());
+        else
+         printf(" Header:  %s = NULL\n", hdr.key().c_str());
+      }
+     }
+   }
+   if (debugLevel > 1) {
+      printf("Got message for Actor %d {{ name }} , length %d\n", actorIdx, static_cast<int>(message->len()));
+   }
+    // Confluent wire format v1: 1 magic byte + 4-byte big-endian
+    // schema id. SAL always publishes this 5-byte prefix via
+    // SchemaId::idToBytes(), so skip it directly. (The 17-byte
+    // GUID prefix exists in the format but SAL never emits it.)
+    payload += 5;
+    len -= 5;
+    auto& avro_schema = sal[actorIdx].avroSchema;
+    std::unique_ptr<avro::InputStream> in_{{ name }} = avro::memoryInputStream((const uint8_t*) payload, len);
+    avro::DecoderPtr bd = avro::validatingDecoder(avro_schema, avro::binaryDecoder());
+    bd->init(*in_{{ name }});
+    avro::decode(*bd, Instance);
+    std::cout << std::setprecision (17)<< "Private_sndStamp = " << Instance.private_sndStamp << std::endl;
+    numSamples = 1;
+    break;
+
+   }
+
+    case RdKafka::ERR__UNKNOWN_TOPIC:
+   {
+   }
+
+    case RdKafka::ERR__UNKNOWN_PARTITION:
+   {
+     std::cerr << "Consume failed: " << message->errstr() << std::endl;
+     break;
+
+   }
+
+    default:
+   {
+     /* Errors */
+      std::cerr << "Consume failed: " << message->errstr() << std::endl;
+     break;
+   }
+  }
+  delete message;

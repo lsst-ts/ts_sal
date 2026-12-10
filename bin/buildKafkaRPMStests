@@ -1,17 +1,14 @@
-#!/usr/bin/env tclsh
+#!/usr/bin/env python3
+"""Build the runtime and test RPMs of the standard CSC set (see salgen.tools.build_kafka_rpms)."""
 
-foreach csc "ATMCS ATPtg ESS Guider MTM1M3 MTM1M3TS MTMount MTPtg MTRotator MTVMS Test" {
-   puts stdout "Building $csc"
-   exec salgeneratorKafka $csc validate
-   exec salgeneratorKafka $csc sal cpp
-##   exec salgeneratorKafka $csc sal java
-   exec salgeneratorKafka $csc lib
-   if { [string length [lindex $argv 2]] > 0 } {
-     exec salgeneratorKafka $csc rpm [lindex $argv 2]
-   } else {
-     exec salgeneratorKafka $csc rpm
-   }
-   exec ls -l rpmbuild/RPMS/x86_64
-}
+import os
+import sys
+from pathlib import Path
 
+_sal_home = os.environ.get("SAL_HOME")
+_python = Path(_sal_home) / "python" if _sal_home else Path(__file__).resolve().parent.parent / "lsstsal" / "python"
+sys.path.insert(0, str(_python))
 
+from salgen.tools.build_kafka_rpms import main  # noqa: E402
+
+sys.exit(main(tests=True))

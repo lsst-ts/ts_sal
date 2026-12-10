@@ -1,0 +1,11 @@
+{#- SAL manager construction shared by the single file tests (indent: "  " or the logger quirk) -#}
+{% if keyed %}
+  int salIndex = 1;
+  if (getenv("LSST_{{ subsys | upper }}_ID") != NULL) {
+    sscanf(getenv("LSST_{{ subsys | upper }}_ID"),"%d",&salIndex);
+  }
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}(salIndex);
+
+{% else %}
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}();
+{% endif %}

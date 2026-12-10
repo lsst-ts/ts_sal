@@ -1,0 +1,328 @@
+
+int SAL_SALData::issueCommand_{{ i }}( SALData_command_{{ i }}C *data )
+{
+  if ( data == NULL ) {
+     throw std::runtime_error("NULL pointer for issueCommand_{{ i }}");
+  }
+{{ frag.Cchk }}
+  {{ subsys }}::command_{{ i }} Instance;
+  int actorIdx = SAL__SALData_command_{{ i }}_ACTOR;
+  // create DataWriter :
+  if (sal[actorIdx].isCommand == false) {
+     throw std::runtime_error("No commander for issueCommand_{{ i }}");
+  }
+  checkSchema(actorIdx);
+  sal[actorIdx].activecmdid = sal[actorIdx].sndSeqNum;
+  Instance.private_revCode =  "{{ revcode }}";
+  Instance.private_sndStamp = getCurrentTime();
+  Instance.private_efdStamp = getCurrentUTC();
+  Instance.private_kafkaStamp = getCurrentTime();
+  Instance.private_origin = getpid();
+  Instance.private_identity = CSC_identity;
+  Instance.private_seqNum =   sal[actorIdx].sndSeqNum;
+{{ frag.Cput }}
+  if (debugLevel > 0) {
+    cout << "=== issueCommand_{{ i }} writing a command containing :" << endl;
+{{ frag.Cout }}
+  }
+  Instance.private_sndStamp = getCurrentTime();
+  Instance.private_efdStamp = getCurrentUTC();
+  Instance.private_kafkaStamp = getCurrentTime();
+{{ writer }}
+  sal[actorIdx].sndSeqNum++;
+  if (debugLevel >= SAL__LOG_ALLCALLS) {
+      logError(status);
+  }
+  return (sal[actorIdx].sndSeqNum-1);
+}
+
+
+int SAL_SALData::acceptCommand_{{ i }}( SALData_command_{{ i }}C *data )
+{
+//   long istatus =  -1;
+   int numSamples = 0;
+   int status = 0;
+   {{ subsys }}::command_{{ i }} Instance;
+   SALData::ackcmd ackdata;
+   int actorIdx = SAL__SALData_command_{{ i }}_ACTOR;
+   if ( data == NULL ) {
+      throw std::runtime_error("NULL pointer for acceptCommand_{{ i }}");
+   }
+
+  // create DataWriter :
+  if (sal[actorIdx].isProcessor == false) {
+      throw std::runtime_error("No controller for acceptCommand_{{ i }}");
+  }
+{{ reader_cmd }}  
+   if ( numSamples > 0) {
+    if (debugLevel > 8) {
+      cout << "=== acceptCommandC {{ i }} reading a command containing :" << endl;
+      cout << "    seqNum   : " << Instance.private_seqNum << endl;
+      cout << "    origin   : " << Instance.private_origin << endl;
+      cout << "    identity   : " << Instance.private_identity << endl;
+    }
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+    ackdata.salIndex = subsystemID;
+#endif
+    ackdata.identity = Instance.private_identity;
+    ackdata.origin = Instance.private_origin;
+    ackdata.private_seqNum = Instance.private_seqNum;
+    ackdata.private_revCode = "{{ ackrevcode }}";
+    ackdata.private_sndStamp = getCurrentTime();
+    ackdata.private_efdStamp = getCurrentUTC();
+    ackdata.private_kafkaStamp = getCurrentTime();
+    ackdata.cmdtype = actorIdx;
+    ackdata.error = 0;
+    ackdata.result = "SAL ACK";
+    status = Instance.private_seqNum;
+    ackdata.private_revCode = "{{ ackrevcode }}";
+    rcvdTime = getCurrentTime();
+    sal[actorIdx].rcvStamp = rcvdTime;
+    sal[actorIdx].sndStamp = Instance.private_sndStamp;
+    if ( (rcvdTime - Instance.private_sndStamp) < sal[actorIdx].sampleAge ) {
+      rcvSeqNum = status;
+      rcvOrigin = Instance.private_origin;
+      rcvIdentity = Instance.private_identity;
+      sal[actorIdx].activeorigin = Instance.private_origin;
+      sal[actorIdx].activeidentity = Instance.private_identity;
+      sal[actorIdx].activecmdid = Instance.private_seqNum;
+      ackdata.ack = SAL__CMD_ACK;
+{{ frag.Cget }}
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+    ackdata.salIndex = subsystemID;
+#endif
+
+    
+     if ( ackdata.ack != SAL__CMD_ACK ) {
+       actorIdx = SAL__SALData_ackcmd_ACTOR;
+{{ writer_ack }}    }
+
+
+     } else {
+        if (debugLevel > 8) {
+          cout << "    Old command ignored : " << status << ":" << int(rcvdTime) << endl;
+        }
+        status = 0;
+     }
+    }
+    return status;
+}
+
+
+salReturn SAL_SALData::waitForCompletion_{{ i }}( int cmdSeqNum , unsigned int timeout )
+{
+   salReturn status = SAL__OK;
+   int countdown = timeout*100;
+   SALData::ackcmd response;
+   int actorIdx = SAL__SALData_command_{{ i }}_ACTOR;
+   double start = getCurrentTime();
+   while (status != SAL__CMD_COMPLETE && countdown != 0) {
+      status = getResponse_{{ i }}(response);
+      if (status != SAL__CMD_NOACK) {
+        if (sal[actorIdx].rcvSeqNum != cmdSeqNum) { 
+           status = SAL__CMD_NOACK;
+        }
+      }
+      usleep(SAL__FASTPOLL);
+      countdown--;
+   }
+   if (status != SAL__CMD_COMPLETE) {
+      if (debugLevel >= SAL__LOG_ALLCALLS) {
+          logError(status);
+      }
+      if (debugLevel > 0) {
+         cout << "=== waitForCompletion_{{ i }} command " << cmdSeqNum <<  " timed out :" << endl;
+      } 
+   } else {
+      if (debugLevel > 0) {
+         cout << "=== waitForCompletion_{{ i }} command " << cmdSeqNum << " completed ok :" << endl;
+      } 
+   }
+   double end = getCurrentTime();
+   if (debugLevel > 0) {
+      cout << "Command roundtrip was " << std::setprecision (8) << (end-start)*1000 << " millseconds" << endl;
+   }
+   return status;
+}
+
+
+salReturn SAL_SALData::getResponse_{{ i }}(SALData::ackcmd data)
+{
+  int numSamples = 0;
+  int actorIdxCmd = SAL__SALData_command_{{ i }}_ACTOR;
+  int actorIdx = SAL__SALData_ackcmd_ACTOR;
+  long status = SAL__CMD_NOACK;
+  SALData::ackcmd Instance;
+{{ reader_ackcmd }}
+  if (numSamples > 0) {
+  sal[actorIdxCmd].rcvSeqNum = 0;
+  sal[actorIdxCmd].rcvOrigin = 0;
+  sal[actorIdxCmd].rcvIdentity = "";
+  if (Instance.private_seqNum == sal[actorIdxCmd].activecmdid) {
+    if (debugLevel > 1) {
+      cout << "=== getResponse_{{ i }} reading a message containing :" << endl;
+      cout << "    want  : " << sal[actorIdxCmd].activecmdid << endl;
+      cout << "    seqNum   : " << Instance.private_seqNum << endl;
+      cout << "    error    : " << Instance.error << endl;
+      cout << "    ack      : " << Instance.ack << endl;
+      cout << "    result   : " << Instance.result << endl;
+    }
+// check identity, cmdtype here
+    status = Instance.ack;
+    rcvdTime = getCurrentTime();
+    sal[actorIdxCmd].rcvStamp = rcvdTime;
+    sal[actorIdxCmd].sndStamp = Instance.private_sndStamp;
+    sal[actorIdxCmd].rcvSeqNum = Instance.private_seqNum;
+    sal[actorIdxCmd].rcvOrigin = Instance.private_origin;
+    sal[actorIdxCmd].rcvIdentity = Instance.private_identity;
+    sal[actorIdxCmd].ack = Instance.ack;
+    sal[actorIdxCmd].error = Instance.error;
+    sal[actorIdxCmd].result = Instance.result;
+    } else {
+      if (debugLevel > 8) {
+         cout << "=== getResponse_{{ i }} No ack yet!" << endl;
+      }
+      status = SAL__CMD_NOACK;
+    }
+  }
+  return status;
+}
+
+
+salReturn SAL_SALData::getResponse_{{ i }}C(SALData_ackcmdC *response)
+{
+  int numSamples = 0;
+  int actorIdxCmd = SAL__SALData_command_{{ i }}_ACTOR;
+  int actorIdx = SAL__SALData_ackcmd_ACTOR;
+  SALData::ackcmd Instance;
+  long status = SAL__CMD_NOACK;
+  if ( response == NULL ) {
+     throw std::runtime_error("NULL pointer for getResponse_{{ i }}");
+  }
+{{ reader_ackcmd }}
+  if (numSamples > 0) {
+  sal[actorIdxCmd].rcvSeqNum = 0;
+  sal[actorIdxCmd].rcvOrigin = 0;
+  sal[actorIdxCmd].rcvIdentity = "";
+   if (Instance.private_seqNum > 0) {
+    if (debugLevel > 1) {
+      cout << "=== getResponse_{{ i }} reading a message containing :" << endl;
+      cout << "    seqNum   : " << Instance.private_seqNum << endl;
+      cout << "    error    : " << Instance.error << endl;
+      cout << "    ack      : " << Instance.ack << endl;
+      cout << "    origin   : " << Instance.origin << endl;
+      cout << "    identity : " << Instance.identity << endl;
+      cout << "    timeout  : " << Instance.timeout << endl;
+      cout << "    result   : " << Instance.result << endl;
+     }
+// check identity, cmdtype here
+    status = Instance.private_seqNum;;
+    rcvdTime = getCurrentTime();
+    sal[actorIdxCmd].rcvStamp = rcvdTime;
+    sal[actorIdxCmd].sndStamp = Instance.private_sndStamp;
+    sal[actorIdxCmd].rcvSeqNum = Instance.private_seqNum;
+    sal[actorIdxCmd].rcvOrigin = Instance.private_origin;
+    sal[actorIdxCmd].rcvIdentity = Instance.private_identity;
+    sal[actorIdxCmd].ack = Instance.ack;
+    sal[actorIdxCmd].error = Instance.error;
+    sal[actorIdxCmd].result = Instance.result;
+    response->ack = Instance.ack;
+    response->error = Instance.error;
+    response->origin = Instance.origin;
+    response->identity = Instance.identity;
+    response->cmdtype = Instance.cmdtype;
+    response->timeout = Instance.timeout;
+    response->result= Instance.result;
+   } else {
+      if (debugLevel > 8) {
+         cout << "=== getResponse_{{ i }}C No ack yet!" << endl;
+      }
+      status = SAL__CMD_NOACK;
+   }
+  }
+  return status;
+}
+
+
+salReturn SAL_SALData::ackCommand_{{ i }}( int cmdId, salLONG ack, salLONG error, char *result, double timeout )
+{
+   int actorIdx = SAL__SALData_ackcmd_ACTOR;
+   int actorCmdIdx = SAL__SALData_command_{{ i }}_ACTOR;
+
+   SALData::ackcmd Instance;
+
+   Instance.private_seqNum = cmdId;
+   Instance.private_identity = CSC_identity;
+   Instance.error = error;
+   Instance.ack = ack;
+   Instance.result = result;
+   Instance.origin = sal[actorCmdIdx].activeorigin;
+   Instance.identity = sal[actorCmdIdx].activeidentity.c_str();
+   Instance.cmdtype = actorIdx;
+   Instance.timeout = timeout;
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+   Instance.salIndex = subsystemID;
+#endif
+   if (debugLevel > 0) {
+      cout << "=== ackCommand_{{ i }} acknowledging a command with :" << endl;
+      cout << "    seqNum   : " << Instance.private_seqNum << endl;
+      cout << "    ack      : " << Instance.ack << endl;
+      cout << "    error    : " << Instance.error << endl;
+      cout << "    origin   : " << Instance.origin << endl;
+      cout << "    identity : " << Instance.identity << endl;
+      cout << "    result   : " << Instance.result << endl;
+      cout << "    timeout  : " << Instance.timeout << endl;
+   }
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+   Instance.salIndex = subsystemID;
+#endif
+   Instance.private_revCode = "{{ ackrevcode }}";
+   Instance.private_sndStamp = getCurrentTime();
+   Instance.private_efdStamp = getCurrentUTC();
+   Instance.private_kafkaStamp = getCurrentTime();
+{{ writer }}   return SAL__OK;
+}
+
+
+salReturn SAL_SALData::ackCommand_{{ i }}C(SALData_ackcmdC *response )
+{
+   int actorIdx = SAL__SALData_ackcmd_ACTOR;
+   if ( response == NULL ) {
+      throw std::runtime_error("NULL pointer for ackCommand_{{ i }}");
+   }
+
+   SALData::ackcmd Instance;
+
+   Instance.private_seqNum = sal[actorIdx].activecmdid;
+   Instance.private_origin = getpid();
+   Instance.private_identity = CSC_identity;
+   Instance.error = response->error;
+   Instance.ack = response->ack;
+   Instance.result = response->result.c_str();
+   Instance.origin = sal[actorIdx].activeorigin;
+   Instance.identity = sal[actorIdx].activeidentity.c_str();
+   Instance.cmdtype = actorIdx;
+   Instance.timeout = response->timeout;
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+   Instance.salIndex = subsystemID;
+#endif
+   if (debugLevel > 0) {
+      cout << "=== ackCommand_{{ i }} acknowledging a command with :" << endl;
+      cout << "    seqNum   : " << Instance.private_seqNum << endl;
+      cout << "    ack      : " << Instance.ack << endl;
+      cout << "    error    : " << Instance.error << endl;
+      cout << "    origin    : " << Instance.origin << endl;
+      cout << "    identity    : " << Instance.identity << endl;
+      cout << "    result   : " << Instance.result << endl;
+      cout << "    timeout   : " << Instance.timeout << endl;
+   }
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+   Instance.salIndex = subsystemID;
+#endif
+   Instance.private_revCode = "{{ ackrevcode }}";
+   Instance.private_sndStamp = getCurrentTime();
+   Instance.private_efdStamp = getCurrentUTC();
+   Instance.private_kafkaStamp = getCurrentTime();
+{{ writer }}return SAL__OK;
+}
+

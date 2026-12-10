@@ -73,20 +73,69 @@ cp ts_xml/python/lsst/ts/xml/data/sal_interfaces/*.xml ts_sal/test
 cp ts_xml/python/lsst/ts/xml/data/sal_interfaces/MTMount/*.xml ts_sal/test
 ```
 
+### Generator
+
+`salgeneratorKafka` (in `bin/`) is a thin launcher for the Python package
+`lsstsal/python/salgen` (Python >= 3.10 and Jinja2 required); it replaces the
+former TCL scripts. Arguments are an unordered list of subsystem names and
+commands, e.g. `salgeneratorKafka Test Script validate`. `validate` stores the
+parsed interface in `$SAL_WORK_DIR/avro-templates/<component>_model.json`, which
+all later steps read. Unit tests: `pytest lsstsal/python/tests`.
+
 ### C++
 
-For C++ development, install gcc-c++:
+For C++ development, install gcc-c++ and CMake (>= 3.18):
 
 ```bash
-yum install -y gcc-c++
+yum install -y gcc-c++ cmake
 ```
 
-To generate C++ interfaces for a SAL component (where `<component_name>` is the name of a SAL component, e.g. `MTMount`):
+To generate and build the C++ interface of a SAL component (where `<component_name>` is the name of a SAL component, e.g. `MTMount`):
 
 ```bash
 cd ts_sal/test
-salgenerator <component_name> validate
-salgenerator <component_name> sal cpp
+salgeneratorKafka <component_name> validate
+salgeneratorKafka <component_name> sal cpp   # generate sources + CMake project, build
+salgeneratorKafka <component_name> lib       # build and install into $SAL_WORK_DIR
+```
+
+`sal cpp` writes one CMake project per interface,
+`$SAL_WORK_DIR/<component_name>/cpp/CMakeLists.txt`, and builds it in
+`<component_name>/cpp/build`. The SAL library is compiled once and all test
+programs (`sacpp_<component_name>_*`) link against it; they are placed where the
+former Makefiles put them. Add `fastest` to only generate the sources and the
+CMake project. `lib` installs `lib/libSAL_<component_name>.{so,a}`, the headers
+into `include/` and a CMake package into `lib/cmake/SAL_<component_name>/`, so
+other projects can use:
+
+```cmake
+find_package(SAL_MTMount REQUIRED)
+target_link_libraries(my_csc PRIVATE SAL::MTMount)   # or SAL::MTMount_static
+```
+
+Dependencies (librdkafka++, avro-cpp, libschemaregistry) are found through
+their CMake packages, pkg-config or the standard library paths (see
+`lsstsal/cmake/SALDependencies.cmake`). Extra configure arguments are passed
+via `SAL_CMAKE_ARGS`; CMake also honours `CMAKE_TOOLCHAIN_FILE`, `CC`/`CXX`,
+`CMAKE_PREFIX_PATH`, and build parallelism comes from
+`CMAKE_BUILD_PARALLEL_LEVEL` (or `MAKEFLAGS`). For example, to cross compile:
+
+```bash
+export SAL_CMAKE_ARGS="-DCMAKE_TOOLCHAIN_FILE=/path/to/toolchain.cmake"
+salgeneratorKafka MTVMS validate
+salgeneratorKafka MTVMS sal cpp
+salgeneratorKafka MTVMS lib
+```
+
+Add `-DSAL_BUILD_SHARED=OFF` when a static dependency (such as
+`libschemaregistry.a`) is not compiled with `-fPIC`, and
+`-DSAL_BUILD_TESTS=OFF` to build only the library.
+
+The C++ unit tests are a CMake project as well:
+
+```bash
+cmake -S cpp_tests -B cpp_tests/build
+cmake --build cpp_tests/build --target junit   # or: --target run
 ```
 
 ### Java
@@ -95,20 +144,20 @@ To generate Java libraries for a SAL component (where `<component_name>` is the 
 
 ```bash
 cd  ts_sal/test
-salgenerator <component_name> validate
-salgenerator <component_name> sal java
-salgenerator <component_name> maven
+salgeneratorKafka <component_name> validate
+salgeneratorKafka <component_name> sal java
+salgeneratorKafka <component_name> maven
 ```
 
 To run Java unit tests:
 
 ```bash
-salgenerator Test validate
-salgenerator Test sal java
-salgenerator Test maven
-salgenerator Script validate
-salgenerator Script sal java
-salgenerator Script maven
+salgeneratorKafka Test validate
+salgeneratorKafka Test sal java
+salgeneratorKafka Test maven
+salgeneratorKafka Script validate
+salgeneratorKafka Script sal java
+salgeneratorKafka Script maven
 cd ts_sal/java_tests
 mvn test
 ```
@@ -116,19 +165,9 @@ mvn test
 
 ### LabView
 
-To generate LabView libraries for a component (where `<component_name>` is the name of a SAL component, e.g. `MTMount`):
-
-```bash
-cd  ts_sal/test
-salgenerator <component_name> validate
-salgenerator <component_name> sal cpp
-salgenerator <component_name> labview
-```
-
-Then run the LabVIEW GUI and import the 
-`$SAL_WORK_DIR/MTMount/labview/SALLV_<component_name>.so` shared library
-
-Then run the ts_SALLabVIEW VI to generate the .lvlib and VI's
+The `labview` command is not available with the Kafka SAL: the LabVIEW
+low-level interface generator (`genshmemlabview`) was written for OpenSplice
+DDS shared memory and was never ported.
 
 ## Kafka Consumer Group Naming
 

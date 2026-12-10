@@ -1,0 +1,55 @@
+/*
+ * This file contains an implementation of all the events defined within the
+ * {{ subsys }} subsystem generated via geneventtestssinglefilescpp.tcl.
+ *
+ ***/
+#include <string>
+#include <sstream>
+#include <iostream>
+#include <stdlib.h>
+#include "SAL_{{ subsys }}.h"
+using namespace {{ subsys }};
+/* entry point exported and demangled so symbol can be found in shared library */
+extern "C"
+{
+  int test_{{ subsys }}_all_logger();
+}
+int test_{{ subsys }}_all_logger()
+{
+{% if keyed %}
+  int salIndex = 1;
+  if (getenv("LSST_{{ subsys | upper }}_ID") != NULL) {
+ sscanf(getenv("LSST_{{ subsys | upper }}_ID"),"%d",&salIndex);
+}
+SAL_{{ subsys }} mgr = SAL_{{ subsys }}(salIndex);
+{% else %}
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}();
+{% endif %}
+
+{% for t in topics %}
+  mgr.salEventSub("{{ subsys }}_logevent_{{ t.alias }}");
+{% endfor %}
+  cout << "=== {{ subsys }} loggers ready " << endl;
+{% for t in topics %}
+  while (1) 
+  {
+    int status = -1;
+    {{ subsys }}_logevent_{{ t.alias }}C SALInstance;
+    status = mgr.getEvent_{{ t.alias }}(&SALInstance);
+    if (status == SAL__OK) {
+      cout << "=== Event {{ t.alias }} received = " << endl;
+{% for line in t.sub %}
+      {{ line | trim }}
+{% endfor %}
+      break;
+    }
+  }
+{% endfor %}
+/* Remove the DataWriters etc */
+  mgr.salShutdown();
+  return 0;
+}
+int main (int argc, char *argv[])
+{
+  return test_{{ subsys }}_all_logger();
+}

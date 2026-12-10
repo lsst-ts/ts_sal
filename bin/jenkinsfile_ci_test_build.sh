@@ -101,7 +101,7 @@ done
 echo "# In run 5"
 
 pushd cpp_tests >/dev/null
-make junit
+cmake -S . -B build && cmake --build build --target junit
 popd >/dev/null
 
 # 6. Run camera Java tests (optional; comment out if you don't need them)

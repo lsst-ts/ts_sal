@@ -1,0 +1,182 @@
+{# POM written by mavenize (mavenizeKafka.tcl). #}
+
+<project xmlns="https://maven.apache.org/POM/4.0.0" xmlns:xsi="https://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="https://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>org.lsst.lsst-tsvm</groupId>
+  <artifactId>sal_{{ subsys }}</artifactId>
+  <packaging>jar</packaging>
+  <name>sal_{{ subsys }}</name>
+  <version>{{ mvnrelease }}</version>
+
+  <url>https://lsst-tsvm.lsst.org</url>
+  <licenses>
+   <license>
+    <name>LSST GPL</name>
+    <url>https://lsst-tsvm.lsst.org/LICENSE/</url>
+    <distribution>repo</distribution>
+    <comments>A business-friendly OSS license</comments>
+   </license>
+  </licenses>
+  <organization>
+      <name>LSST</name>
+         <url>https://lsst-tsvm.lsst.org</url>
+  </organization>
+  <developers>
+   <developer>
+    <id>dmills</id>
+    <name>Dave Mills</name>
+    <email>dmills@lsst.org</email>
+    <url>https://www.lsstcorp.org</url>
+    <organization>LSST</organization>
+    <roles>
+      <role>developer</role>
+    </roles>
+    <timezone>-7</timezone>
+   </developer>
+  </developers>
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.source>1.8</maven.compiler.source> 
+    <maven.compiler.target>1.8</maven.compiler.target>
+    <kafka.version>2.6.0</kafka.version>
+    <confluent.version>7.6.0</confluent.version>
+    <avro.version>{{ avro_release }}</avro.version>
+  </properties>
+    <reporting>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>2.9</version>
+                <configuration>
+                    <doclet>org.umlgraph.doclet.UmlGraphDoc</doclet>
+                    <docletArtifact>
+                        <groupId>org.umlgraph</groupId>
+                        <artifactId>umlgraph</artifactId>
+                        <version>5.6</version>
+                    </docletArtifact>
+                    <additionalparam>-views -all</additionalparam>
+                    <useStandardDocletOptions>true</useStandardDocletOptions>
+                </configuration>
+            </plugin>
+        </plugins>
+    </reporting>
+    <build>
+     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-plugin</artifactId>
+        <version>{{ avro_release }}</version>
+        <configuration>
+          <source>1.8</source>
+          <target>1.8</target>
+        </configuration>
+      </plugin>
+      <plugin>
+	  <groupId>org.apache.avro</groupId>
+	  <artifactId>avro-maven-plugin</artifactId>
+	  <version>1.9.2</version>
+      </plugin>
+    </plugins>
+    </build>
+    <dependencies>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>3.8.1</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <version>7.5</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>1.7.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-log4j12</artifactId>
+            <version>1.7.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-api</artifactId>
+            <version>2.17.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>2.17.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.googlecode.json-simple</groupId>
+            <artifactId>json-simple</artifactId>
+            <version>1.1.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.avro</groupId>
+            <artifactId>avro-maven-plugin</artifactId>
+            <version>${avro.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.confluent</groupId>
+            <artifactId>kafka-avro-serializer</artifactId>
+            <version>${confluent.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>log4j</groupId>
+                    <artifactId>log4j</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-log4j12</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+            <version>${kafka.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-avro</artifactId>
+            <version>2.14.2</version>
+            </dependency>
+      </dependencies>
+    <repositories>
+        <repository>
+            <id>ocs-maven2-public</id>
+            <name>OCS Maven 2 central repository</name>
+            <url>https://repo-nexus.lsst.org/nexus/content/groups/ocs-maven2/</url>
+        </repository>
+        <repository>
+            <id>confluent</id>
+            <url>https://packages.confluent.io/maven/</url>
+        </repository>
+    </repositories>
+    <distributionManagement>
+        <repository>
+            <id>ocs-maven2</id>
+            <name>OCS Maven2 Release repository</name>
+            <url>https://repo-nexus.lsst.org/nexus/content/repositories/ocs-maven2/</url>
+        </repository>
+        <snapshotRepository>
+            <id>ocs-maven2-snapshots</id>
+            <name>OCS Maven2 SNAPSHOTS repository</name>
+            <url>https://repo-nexus.lsst.org/nexus/content/repositories/ocs-maven2-snapshots/</url>
+        </snapshotRepository>
+        <site>
+            <id>ocs-maven2-site</id>
+            <name>OCS Maven2 site repository</name>
+            <url>dav:https://repo-nexus.lsst.org/nexus/content/sites/ocs-site/</url>
+        </site>
+    </distributionManagement>
+  </project>
+

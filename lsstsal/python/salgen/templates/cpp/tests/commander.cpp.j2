@@ -1,0 +1,87 @@
+
+
+/*
+ * This file contains the implementation for the {{ subsys }}_{{ alias }} commander test.
+ *
+ ***/
+
+#include <string>
+#include <sstream>
+#include <iostream>
+#include "SAL_{{ subsys }}.h"
+#include <stdlib.h>
+#include <time.h>
+
+int main (int argc, char *argv[])
+{ 
+  int cmdId;
+  int status=0;
+  struct timespec delayms;
+  delayms.tv_sec = 0;
+  int deltams = 100;
+  int nsamples = 1;
+  char *deltaName = getenv("SAL_DEBUG_MS_DELTA");
+  if ( deltaName != NULL ) {
+    sscanf(deltaName,"%d",&deltams);
+    delayms.tv_nsec = deltams*1000000;
+  }
+  char *nSamples = getenv("SAL_DEBUG_NSAMPLES");
+  if ( nSamples != NULL ) {
+    sscanf(nSamples,"%d",&nsamples);
+  }
+  delayms.tv_nsec = deltams*1000000;
+
+  {{ subsys }}_command_{{ alias }}C myData;
+  if (argc < {{ numargs }} ) {
+     printf("Usage :  input parameters...\n");
+     printf("     {{ plist }}\n");
+     exit(1);
+  }
+{% if keyed %}
+
+  int salIndex = 1;
+  char *identity = (char *)malloc(128);
+  if (getenv("LSST_{{ subsys | upper }}_ID") != NULL) {
+     sscanf(getenv("LSST_{{ subsys | upper }}_ID"),"%d",&salIndex);
+  } 
+  if (getenv("LSST_IDENTITY") != NULL) {
+     char *auth = getenv("LSST_IDENTITY");
+     sprintf(identity,"%s",auth);
+  } else {
+    sprintf(identity,"{{ subsys }}:%d",salIndex);
+  }
+  SAL_{{ subsys }} *mgr = new SAL_{{ subsys }}(salIndex,identity);
+
+{% else %}
+
+  char *auth=getenv("LSST_IDENTITY");
+  SAL_{{ subsys }} *mgr = new SAL_{{ subsys }}(auth);
+
+{% endif %}
+
+  mgr->setDebugLevel(9);
+  mgr->salCommand("{{ subsys }}_command_{{ alias }}");
+
+{% for line in cargs %}
+{{ line }}
+{% endfor %}
+
+  // generate commands
+  int iseq = 0;
+  while (iseq < nsamples) {
+    iseq++;
+    cmdId = mgr->issueCommand_{{ alias }}(&myData);
+    cout << "=== command {{ alias }} issued = " << cmdId << endl;
+    nanosleep(&delayms,NULL);
+    status = mgr->waitForCompletion_{{ alias }}(cmdId, 10);
+  }
+  
+  /* Remove the DataWriters etc */
+  mgr->salShutdown();
+  if (status != SAL__CMD_COMPLETE) {
+     exit(1);
+  }
+  exit(0);
+}
+
+

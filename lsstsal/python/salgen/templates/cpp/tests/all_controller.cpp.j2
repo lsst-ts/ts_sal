@@ -1,0 +1,63 @@
+/*
+* This file contains an implementation of all the commands defined within the
+* {{ subsys }} subsystem generated via gencommandtestsinglefilescpp.tcl
+*
+ ***/
+#include <string>
+#include <sstream>
+#include <iostream>
+#include <time.h>
+#include <stdlib.h>
+#include "SAL_{{ subsys }}.h"
+using namespace {{ subsys }};
+/* entry point exported and demangled so symbol can be found in shared library */
+extern "C"
+{
+  int test_{{ subsys }}_all_controller();
+}
+int test_{{ subsys }}_all_controller()
+{
+  int cmdId = -1;
+  int timeout = 1;
+  struct timespec delay_100ms;
+  delay_100ms.tv_sec = 0;
+  delay_100ms.tv_nsec = 100000000;
+{% include "_keyed_mgr.j2" %}
+{% for t in topics %}
+  mgr.salProcessor("{{ subsys }}_command_{{ t.alias }}");
+{% endfor %}
+{% for t in topics %}
+  cout << "=== {{ subsys }}_{{ t.alias }} flush of topic ===" << endl;
+  {{ subsys }}_command_{{ t.alias }}C flush{{ t.alias }};
+  cmdId = mgr.acceptCommand_{{ t.alias }}(&flush{{ t.alias }});
+  nanosleep(&delay_100ms,NULL);
+{% endfor %}
+  cout << "===== {{ subsys }} all controllers ready =====" << endl;
+{% for t in topics %}
+  cout << "=== {{ subsys }}_{{ t.alias }} start of topic ===" << endl;
+  while (1)
+  {
+    {{ subsys }}_command_{{ t.alias }}C SALInstance;
+    cmdId = mgr.acceptCommand_{{ t.alias }}(&SALInstance);
+    if (cmdId > 0) {
+{% for line in t.sub %}
+  {{ line }}
+{% endfor %}
+      if (timeout > 0) {
+        mgr.ackCommand_{{ t.alias }}(cmdId, SAL__CMD_INPROGRESS, 0, "Ack : OK");
+        nanosleep(&delay_100ms,NULL);
+      }
+      mgr.ackCommand_{{ t.alias }}(cmdId, SAL__CMD_COMPLETE, 0, "Done : OK");
+      break;
+    }
+    nanosleep(&delay_100ms,NULL);
+  }
+  cout << "=== {{ subsys }}_{{ t.alias }} end of topic ===" << endl;
+{% endfor %}
+/* Remove the DataWriters etc */
+  mgr.salShutdown();
+  return 0;
+}
+int main (int argc, char *argv[]){
+    return test_{{ subsys }}_all_controller();
+}

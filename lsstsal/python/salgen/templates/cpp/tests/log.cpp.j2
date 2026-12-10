@@ -1,0 +1,67 @@
+
+
+/*
+ * This file contains the implementation for the {{ subsys }}_{{ alias }} receive test.
+ *
+ ***/
+
+#include <string>
+#include <sstream>
+#include <iostream>
+#include <time.h>
+#include "SAL_{{ subsys }}.h"
+#include <stdlib.h>
+
+
+/* entry point exported and demangled so symbol can be found in shared library */
+extern "C"
+{
+  int test_{{ subsys }}_{{ alias }}_Log();
+}
+
+int test_{{ subsys }}_{{ alias }}_Log()
+{ 
+  struct timespec delay_1ms;
+  delay_1ms.tv_sec = 0;
+  delay_1ms.tv_nsec = 1000;
+  int status = -1;
+
+  {{ subsys }}_logevent_{{ alias }}C SALInstance;
+#ifdef SAL_SUBSYSTEM_ID_IS_KEYED
+  int salIndex = 1;
+  if (getenv("LSST_{{ subsys | upper }}_ID") != NULL) {
+     sscanf(getenv("LSST_{{ subsys | upper }}_ID"),"%d",&salIndex);
+  } 
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}(salIndex);
+#else
+  SAL_{{ subsys }} mgr = SAL_{{ subsys }}();
+#endif
+  mgr.setDebugLevel(9);
+  mgr.salEventSub("{{ subsys }}_logevent_{{ alias }}");
+  cout << "=== Event {{ alias }} logger ready = " << endl;
+
+  while (1) {
+  // receive event
+    status = mgr.getEvent_{{ alias }}(&SALInstance);
+    if (status == SAL__OK) {
+      cout << "=== Event {{ alias }} received = " << endl;
+
+{% for line in csub %}
+{{ line }}
+{% endfor %}
+
+    }
+     nanosleep(&delay_1ms,NULL);
+  }
+
+  /* Remove the DataWriters etc */
+  mgr.salShutdown();
+
+  return 0;
+}
+
+int main(int argc, char *argv[])
+{
+  return test_{{ subsys }}_{{ alias }}_Log();
+}
+

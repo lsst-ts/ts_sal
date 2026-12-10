@@ -1,0 +1,12 @@
+
+typedef struct {{ subsys }}_ackcmdLV {
+      int       cmdSeqNum;
+      int       ack;
+      int       error;
+      StrHdl    result; /* 1000 */
+} {{ subsys }}_ackcmd_Ctl;
+typedef struct {{ subsys }}_waitCompleteLV {
+      int       cmdSeqNum;
+      unsigned int timeout;
+} {{ subsys }}_waitComplete_Ctl;
+

@@ -1,0 +1,43 @@
+
+%global __os_install_post %{nil}
+%define debug_package %{nil}
+%define _build_id_links none
+%define name			ts_sal_utilsKafka
+%define summary			SAL runtime utilities package
+%define version			{{ version }}
+%define release			1
+
+Name:      %{name}
+Vendor: LSST
+License: GPL
+URL: http://project.lsst.org/ts
+Group: Telescope and Site SAL
+Source0: ts_sal_utilsKafka-{{ sal_version }}.tgz
+BuildRoot: {{ work_dir }}/rpmbuild/%{name}-%{version}
+Packager: dmills@lsst.org
+Version:   %{version}
+Release:   %{release}
+Summary:   %{summary}
+AutoReqProv: no
+Requires: linuxptp
+
+%description
+This package provides utilities supporting the ts_sal_runtime packages
+
+%setup
+
+%install
+cp -fr %{name}-%{version}/* %{buildroot}/.
+
+%files
+/etc/systemd/system/ts_sal_settai.service
+/opt/lsst/ts_sal/bin/set-tai
+/opt/lsst/ts_sal/bin/update_leapseconds
+/opt/lsst/ts_sal/bin/avrogencpp
+/opt/lsst/ts_sal/lib/libsalUtils.so
+/opt/lsst/ts_sal/etc/leap-seconds.list
+/opt/lsst/ts_sal/setup.env
+/opt/lsst/ts_sal/lib
+/opt/lsst/ts_sal/lib/pkgconfig
+/opt/lsst/ts_sal/include
+

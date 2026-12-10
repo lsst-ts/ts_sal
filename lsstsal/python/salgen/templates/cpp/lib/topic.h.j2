@@ -1,0 +1,33 @@
+
+/** Publish a sample of the  Kafka topic. A publisher must already have been set up
+  * @param data The payload of the sample as defined in the XML for SALData
+  */
+      salReturn putSample_{{ name }}({{ base }}_{{ name }}C *data);
+
+/** Receive the latest sample of the Kafka topic. A subscriber must already have been set up.
+  * If there are no samples available then SAL__NO_UPDATES is returned, otherwise SAL__OK is returned.
+  * If there are multiple samples in the history cache, they are skipped over and only the most recent is supplied.
+  * @param data The payload of the sample as defined in the XML for SALData
+  */
+      salReturn getSample_{{ name }}({{ base }}_{{ name }}C *data);
+
+/** Receive the next sample of the Kafka topic from the history cache. A subscriber must already have been set up
+  * If there are no samples available then SAL__NO_UPDATES is returned, otherwise SAL__OK is returned.
+  * If there are multiple samples in the history cache, they are iterated over by consecutive calls to getNextSample_{{ name }}
+  * @param data The payload of the sample as defined in the XML for SALData
+  */
+      salReturn getNextSample_{{ name }}({{ base }}_{{ name }}C *data);
+
+/** Empty the history cache of samples. After this only newly published samples will be available to getSample_{{ name }} or 
+  * getNextSample_{{ name }}
+  */
+      salReturn flushSamples_{{ name }}({{ base }}_{{ name }}C *data);
+
+/** Provides the data from the most recently received sample. This may be a new sample that has not been read before
+  * by the caller, or it may be a copy of the last received sample if no new data has since arrived.
+  * If there are no samples available then SAL__NO_UPDATES is returned, otherwise SAL__OK is returned.
+ * @param data The payload of the sample as defined in the XML for SALData
+  */
+      salReturn getLastSample_{{ name }}({{ base }}_{{ name }}C *data);
+      {{ base }}_{{ name }}C lastSample_{{ base }}_{{ name }};
+

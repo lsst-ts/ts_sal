@@ -1,118 +1,14 @@
-#!/usr/bin/env tclsh
+#!/usr/bin/env python3
+"""Run salgeneratorKafka stages over all subsystems (see salgen.tools.runtime_generator_kafka)."""
 
-set OPTIONS(verbose) 0
-set SAL_DIR $env(SAL_DIR)
-set SAL_WORK_DIR $env(SAL_WORK_DIR)
+import os
+import sys
+from pathlib import Path
 
-source $env(SAL_DIR)/add_system_dictionary.tcl
+_sal_home = os.environ.get("SAL_HOME")
+_python = Path(_sal_home) / "python" if _sal_home else Path(__file__).resolve().parent.parent / "lsstsal" / "python"
+sys.path.insert(0, str(_python))
 
-set EVERYTHING [lsort $SYSDIC(systems)]
-foreach subsys $EVERYTHING {
-   catch {
-      set x [glob $env(TS_XML_DIR)/python/lsst/ts/xml/data/sal_interfaces/$subsys/$subsys*.xml]
-      set DO($subsys) 1
-   } else {
-     puts stdout "No definitions for $subsys"
-   }
-}
+from salgen.tools.runtime_generator_kafka import main  # noqa: E402
 
-
-if { $argv == "" || [lsearch $argv validate] > -1} {
-  puts stdout  "Validating interfaces"
-  foreach subsys $EVERYTHING {
-   if { [info exists DO($subsys)] } {
-   set bad ""
-   set result ""
-   catch { set results [exec salgeneratorKafka $subsys validate ] } bad
-   puts stdout "$result $bad"
-   }
-  }
-}
-
-if { $argv == "" || [lsearch $argv cpp] > -1 } {
- puts stdout  "Generating C++"
- foreach subsys $EVERYTHING {
-  if { [info exists DO($subsys)] && [info exists SYSDIC($subsys,cpp)] } {
-   set bad ""
-   set result ""
-   catch { set results [exec salgeneratorKafka $subsys sal cpp ] } bad
-   puts stdout "$result $bad"
-  }
- }
-}
-
-
-if { $argv == "" || [lsearch $argv labview] > -1 } {
- puts stdout  "Generating LabVIEW"
- foreach subsys $EVERYTHING {
-  if { [info exists DO($subsys)] && [info exists SYSDIC($subsys,labview)] } {
-   set bad ""
-   set result ""
-   catch { set results [exec salgeneratorKafka $subsys labview ] } bad
-   puts stdout "$result $bad"
-  }
- }
-}
-
-
-
-if { $argv == "" || [lsearch $argv java] > -1 } {
- puts stdout  "Generating Java"
- foreach subsys $EVERYTHING {
-  if { $subsys != "MTMount" } {
-   if { [info exists DO($subsys)] && [info exists SYSDIC($subsys,java)] } {
-    exec rm -fr [set subsys]/java
-    set bad ""
-    set result ""
-    catch { set results [exec salgeneratorKafka $subsys sal java ] } bad
-    puts stdout "$result $bad"
-    set bad ""
-    set result ""
-    catch { set results [exec salgeneratorKafka $subsys maven ] } bad
-    puts stdout "$result $bad"
-   }
-  }
- }
-}
-
-if { $argv == "" || [lsearch $argv lib] > -1 } {
- puts stdout  "Updating libraries"
- foreach subsys $EVERYTHING {
-  if { [info exists DO($subsys)] } {
-   set bad ""
-   set result ""
-   catch { set results [exec salgeneratorKafka $subsys lib ] } bad
-   puts stdout "$result $bad"
-  }
- }
-}
-
-
-
-cd $env(SAL_WORK_DIR)
-
-if { $argv == "" || [lsearch $argv rpm] > -1 } {
- puts stdout  "Updating RPMs"
- foreach subsys $EVERYTHING {
-  if { [info exists DO($subsys)] } {
-   set bad ""
-   set result ""
-   catch { set results [exec salgeneratorKafka $subsys rpm] } bad
-   puts stdout "$result $bad"
-  }
- }
-}
-
-
-if { $argv == "" || [lsearch $argv apidoc] > -1 } {
- puts stdout  "Updating Documentation"
- foreach subsys $EVERYTHING {
-  if { [info exists DO($subsys)] } {
-   set bad ""
-   set result ""
-   catch { set results [exec salgeneratorKafka $subsys apidoc] } bad
-   puts stdout "$result $bad"
-  }
- }
-}
-
+sys.exit(main())

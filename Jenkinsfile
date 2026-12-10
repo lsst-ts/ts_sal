@@ -108,7 +108,7 @@ pipeline {
                     export LSST_KAFKA_PRODUCER_WAIT_ACKS=1
                     
                     cd ${env.WORKSPACE}/cpp_tests
-                    make junit
+                    cmake -S . -B build && cmake --build build --target junit
                     """
                 }
             }

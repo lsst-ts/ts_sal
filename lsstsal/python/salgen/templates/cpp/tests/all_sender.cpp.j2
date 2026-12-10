@@ -1,0 +1,35 @@
+/*
+ * This file contains an implementation of all the events defined within the
+ * {{ subsys }} subsystem generated via geneventtestssinglefilescpp.tcl.
+ *
+ ***/
+#include <string>
+#include <sstream>
+#include <iostream>
+#include <stdlib.h>
+#include "SAL_{{ subsys }}.h"
+using namespace {{ subsys }};
+int main (int argc, char *argv[])
+{
+{% include "_keyed_mgr.j2" %}
+{% for t in topics %}
+  mgr.salEventPub("{{ subsys }}_logevent_{{ t.alias }}");
+{% endfor %}
+{% for t in topics %}
+{
+  int priority = 0;
+  int iseq;
+  iseq = 0;
+  {{ subsys }}_logevent_{{ t.alias }}C myData;
+  cout << "=== Event {{ t.alias }} iseq = " << iseq << endl;
+{% for line in t.pub %}
+{{ line | trim }}
+{% endfor %}
+  mgr.logEvent_{{ t.alias }}(&myData, priority);
+  cout << "=== Event {{ t.alias }} generated = " << endl;
+  sleep(1);
+}
+{% endfor %}
+  mgr.salShutdown();
+  return 0;
+}

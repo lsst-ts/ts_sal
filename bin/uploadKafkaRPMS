@@ -1,11 +1,14 @@
-#!/usr/bin/env tclsh
+#!/usr/bin/env python3
+"""Upload the built CSC RPMs to Nexus (see salgen.tools.upload_kafka_rpms)."""
 
-foreach csc "ATPtg MTPtg MTMount MTRotator ESS ATMCS Guider MTM1M3 MTVMS Test" {
-   puts stdout "Uploading $csc"
-   set rpms [glob rpmbuild/RPMS/x86_64/$csc*]
-   foreach rpm $rpms {
-     exec mvn deploy:deploy-file -DgroupId=lsst.org -DartifactId=project -Dversion=1.0.0 -DgeneratePom=true -Dpackaging=rpm -DrepositoryId=nexus -Durl=https://repo-nexus.lsst.org/nexus/content/repositories/ts_yum/test -Dfile=$rpm
-   }
- }
+import os
+import sys
+from pathlib import Path
 
+_sal_home = os.environ.get("SAL_HOME")
+_python = Path(_sal_home) / "python" if _sal_home else Path(__file__).resolve().parent.parent / "lsstsal" / "python"
+sys.path.insert(0, str(_python))
 
+from salgen.tools.upload_kafka_rpms import main  # noqa: E402
+
+sys.exit(main())

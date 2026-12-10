@@ -1,0 +1,44 @@
+Name: {{ subsys }}_test
+Version: {{ rpmversion }}
+Release: {{ release }}%{?dist}
+Summary: SAL runtime for {{ subsys }} Subsystem with tests
+Vendor: LSST
+License: GPL
+URL: http://project.lsst.org/ts
+Group: Telescope and Site SAL
+AutoReqProv: no
+Source0: {{ subsys }}_test-{{ rpmversion }}.tgz
+Prefix: /opt
+BuildRoot: {{ work_dir }}/rpmbuild/%{name}-%{version}_{{ release }}
+Packager: dmills@lsst.org
+Requires : {{ subsys }} = {{ rpmversion }}
+Requires: ts_sal_utilsKafka
+%global __os_install_post %{nil}
+%define debug_package %{nil}
+%define _build_id_links none
+%description
+This is a SAL runtime test environment for the LSST {{ subsys }} subsystem.
+It includes precompiled test programs for each message type.
+
+%prep
+
+%setup
+
+%build
+
+%install
+cp -fr * %{buildroot}/.
+
+%files
+{% for f in files %}
+{{ f }}
+{% endfor %}
+
+
+%clean
+rm -fr $RPM_BUILD_ROOT
+
+%post
+%postun
+%changelog
+

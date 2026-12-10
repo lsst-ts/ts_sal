@@ -1,0 +1,23 @@
+
+int SAL_SALData::getEvent_{{ i }}(SALData_logevent_{{ i }}C *data)
+{
+  long status =  -1;
+  string stopic="SALData_logevent_{{ i }}";
+  int actorIdx = SAL__SALData_logevent_{{ i }}_ACTOR;
+  int maxSample = sal[actorIdx].maxSamples;
+  sal[actorIdx].maxSamples=1;
+  status = getSample_logevent_{{ i }}(data);
+  sal[actorIdx].maxSamples = maxSample;
+  return status;
+}
+
+
+salReturn SAL_SALData::logEvent_{{ i }}( SALData_logevent_{{ i }}C *data, int priority )
+{
+  if ( data == NULL ) {
+     throw std::runtime_error("NULL pointer for logEvent_{{ i }}");
+  }
+  status = putSample_logevent_{{ i }}(data);
+  return status;
+}
+

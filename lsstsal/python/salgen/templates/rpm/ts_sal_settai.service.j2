@@ -1,0 +1,15 @@
+
+[Unit]
+Description=SAL set TAI time offset
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/lsst/ts_sal/bin
+ExecStart=/opt/lsst/ts_sal/bin/update_leapseconds
+Restart=on-failure
+User=root
+
+[Install]
+WantedBy=ts_sal_settai.service
+

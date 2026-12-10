@@ -1,0 +1,39 @@
+
+/** Issue the {{ i }} command to the SALData subsystem
+  * @param data is the command payload {{ turl }}
+  * @returns the sequence number aka command id
+  */
+      int issueCommand_{{ i }}( SALData_command_{{ i }}C *data );
+
+/** Accept the {{ i }} command. The
+  * @param data is the command payload {{ turl }}
+  */
+      int acceptCommand_{{ i }}( SALData_command_{{ i }}C *data );
+
+/** Wait for the arrival of command ack. If no instance arrives before the timeout then return SAL__CMD_NOACK
+  * else returns SAL__OK if a command message has been received.
+  * @param cmdSeqNum is the sequence number of the command involved, as returned by issueCommand
+  */
+      salReturn waitForCompletion_{{ i }}( int cmdSeqNum , unsigned int timeout );
+
+/** Acknowledge a command by sending an ackCmd message
+  * @param cmdSeqNum is the sequence number of the command involved as obtained from private_seqNum in the command message
+  * @param ack is the status , one of the SAL__CMD_ACK/NOACK/INPROGRESS/STALLED/NOPERM/FAILED/ABORTED/TIMEOUT/COMPLETE codes
+  * @param error is a more detailed per subssystem specific error code for failed commands
+  * @param result is an informative message to be displayed to the operator,stored in the EFD etc
+  */
+      salReturn ackCommand_{{ i }}( int cmdSeqNum, salLONG  ack, salLONG error, char *result, double timeout=0.0 );
+
+/** Acknowledge a command by sending an ackCmd message, this time with access to all the ackCmd message payload
+  * @param data is the ackCmd topic data
+  */
+      salReturn ackCommand_{{ i }}C( SALData_ackcmdC *data );
+
+      salReturn getResponse_{{ i }}( SALData::ackcmd data );
+
+/** Get the response (ack) from a command transaction. It is up to the application to validate against the 
+  * command sequence number and command type if multiple commands may be in-progress simultaneously
+  * @param data is the ackCmd payload
+  * @returns SAL__CMD_NOACK if no ackCmd is available, or SAL__OK if there is
+  */
+      salReturn getResponse_{{ i }}C (SALData_ackcmdC *data );

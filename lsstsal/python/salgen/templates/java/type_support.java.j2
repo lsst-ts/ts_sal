@@ -1,0 +1,71 @@
+{#- Replaces the "// INSERT TYPE SUPPORT" line of SALKAFKA.java.template
+    (addActorIndexesJava, addSWVersionsJava and javaTypeSupport). -#}
+{% for actor in actors %}
+  public static final int SAL__{{ base }}_{{ actor.name }}_ACTOR = {{ loop.index0 }};
+{% endfor %}
+ public static final int SAL__ACTORS_MAXCOUNT = {{ actors | length }};
+
+  public void initSalActors ()
+  {
+     int status=-1;
+     int idx;
+
+{% for actor in actors %}
+    sal[{{ loop.index0 }}]=new salActor();
+    sal[{{ loop.index0 }}].topicHandle="{{ base }}_{{ actor.name }}{{ actor.revcode }}";
+    sal[{{ loop.index0 }}].topicName="{{ base }}_{{ actor.name }}";
+    sal[{{ loop.index0 }}].avroName = "{{ namespace }}{{ base }}.{{ actor.name }}";
+    sal[{{ loop.index0 }}].topicType="{{ actor.topic_type }}";
+{% if actor.topic_type == "logevent" %}
+   sal[{{ loop.index0 }}].historyDepth=1;
+{% endif %}
+{% if base == "Test" %}
+   sal[{{ loop.index0 }}].historyDepth=5000;
+{% endif %}
+{% endfor %}
+  }
+
+/// Returns the current SAL version e.g. "4.1.0"
+public String getSALVersion()
+{
+    return "{{ sal_version }}";
+}
+
+/// Returns the current XML version e.g. "5.0.0"
+public String getXMLVersion()
+{
+    return "{{ xml_version }}";
+}
+
+/// Returns the current Kafka version e.g. "2.0.0"
+public String getKAFKAVersion()
+{
+  String kafkarelease = System.getenv("KAFKA_RELEASE");
+    if (kafkarelease == null) {
+      System.out.println("Error in getKafkaVersion: KAFKA_RELEASE environment not setup");
+      System.exit(-1);
+    }
+    return kafkarelease;
+}
+
+public String getOSPLVersion()
+{
+    return "0.0.0";
+}
+
+public String getAVROVersion()
+{
+    return "{{ avro_release }}";
+}
+
+/** Configure AVRO type support for {{ base }} Kafka topics.
+  * @param topicName The Kafka topic name
+  */
+public int salTypeSupport(String topicName) {
+  return SAL__ERR;
+}
+
+public int salTypeSupport(int actorIdx) {
+  return SAL__ERR;
+}
+

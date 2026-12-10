@@ -1,0 +1,15 @@
+# CMake package configuration for a SAL C++ interface library.
+#
+#   find_package(SAL_<subsystem> REQUIRED)
+#   target_link_libraries(my_target PRIVATE SAL::<subsystem>)          # shared
+#   target_link_libraries(my_target PRIVATE SAL::<subsystem>_static)   # static
+
+@PACKAGE_INIT@
+
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
+include(SALDependencies)
+list(POP_FRONT CMAKE_MODULE_PATH)
+
+include("${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@Targets.cmake")
+
+check_required_components(@PROJECT_NAME@)
