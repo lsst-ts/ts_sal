@@ -132,6 +132,8 @@ def configure(config: Config, subsys: str, build_tests: bool = True, extra: list
         raise SalGenError(f"{pdir}/CMakeLists.txt not found - run 'salgeneratorKafka {subsys} sal cpp' first")
     bdir = build_dir(config, subsys)
     cmd = [_cmake(), "-S", str(pdir), "-B", str(bdir)]
+    if config.verbose:
+        cmd += ["-DCMAKE_VERBOSE_MAKEFILE=1"]
     if not os.environ.get("CMAKE_GENERATOR") and not (bdir / "CMakeCache.txt").exists():
         cmd += ["-G", "Unix Makefiles"]
     # Old layout: libraries directly in <prefix>/lib (never lib64).
