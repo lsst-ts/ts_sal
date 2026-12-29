@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SAL code generator (Kafka) - see lsstsal/python/salgen.
+"""SAL code generator (Kafka) - see python/lsst/ts/sal/salgen.
 
     salgeneratorKafka <subsystem>... <command>...
 
@@ -13,13 +13,13 @@ from pathlib import Path
 
 _here = Path(__file__).resolve().parent
 for _candidate in (
-    os.environ.get("SAL_HOME", "") and Path(os.environ["SAL_HOME"]) / "python",
-    _here.parent / "lsstsal" / "python",
+    os.environ.get("SAL_HOME", "") and Path(os.environ["SAL_HOME"]).parent / "python",
+    _here.parent / "python",
 ):
-    if _candidate and (Path(_candidate) / "salgen").is_dir():
+    if _candidate and (Path(_candidate) / "lsst" / "ts" / "sal" / "salgen").is_dir():
         sys.path.insert(0, str(_candidate))
         break
 
-from salgen.cli import main  # noqa: E402
+from lsst.ts.sal.salgen.cli import main  # noqa: E402
 
 sys.exit(main())

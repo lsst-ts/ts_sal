@@ -16,7 +16,7 @@ then runs ``rpmbuild``. Once an RPM was built, the singleton packages
 generated as well, unless already present in ``rpmbuild/RPMS/x86_64``.
 
 Deviation from the TCL: the runtime RPM ships ``<S>_model.json`` (the
-persisted :class:`~salgen.model.Interface`) in ``opt/lsst/ts_sal/scripts``
+persisted :class:`~lsst.ts.sal.salgen.model.Interface`) in ``opt/lsst/ts_sal/scripts``
 instead of ``<S>_revCodes.tcl``. rpmbuild logs go to ``rpmbuild/`` instead
 of ``/tmp``.
 

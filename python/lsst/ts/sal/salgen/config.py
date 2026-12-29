@@ -23,8 +23,8 @@ OPTION_WORDS = (
 ).split()
 
 _PKG_DIR = Path(__file__).resolve().parent
-# lsstsal/python/salgen -> lsstsal
-_LSSTSAL_DIR = _PKG_DIR.parent.parent
+# <ts_sal>/python/lsst/ts/sal/salgen -> <ts_sal>/lsstsal
+_LSSTSAL_DIR = _PKG_DIR.parents[4] / "lsstsal"
 
 
 def _env_path(name: str, default: Path | None = None) -> Path | None:

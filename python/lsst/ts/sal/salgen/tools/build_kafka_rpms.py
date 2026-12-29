@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .common import run_logged
 
-__all__ = ["CSCS", "build_rpms", "main"]
+__all__ = ["CSCS", "build_rpms", "main", "main_tests"]
 
 CSCS = "ATMCS ATPtg ESS Guider MTM1M3 MTM1M3TS MTMount MTPtg MTRotator MTVMS Test".split()
 
@@ -58,3 +58,8 @@ def main(argv: list[str] | None = None, tests: bool = False) -> int:
         print(err, file=sys.stderr)
         return 1
     return 0
+
+
+def main_tests() -> int:
+    """Entry point of ``buildKafkaRPMStests``."""
+    return main(tests=True)

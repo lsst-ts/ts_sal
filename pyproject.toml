@@ -5,6 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ts-sal"
 description = "Service Abstraction Layer package. Provides tools to turn ts_xml interface description into C++, Java and LabView interfaces."
+readme = "README.md"
+requires-python = ">=3.10"
 license = { text = "GPL" }
 classifiers = [ "Programming Language :: Python :: 3" ]
 urls = { documentation = "https://ts-sal.lsst.io", repository = "https://github.com/lsst-ts/ts_sal" }
@@ -15,13 +17,22 @@ dependencies = [
 ]
 
 [project.scripts]
-ilccli = "lsst.ts.sal.salgenerator:run"
+salgenerator = "lsst.ts.sal.salgen.cli:main"
+salgeneratorKafka = "lsst.ts.sal.salgen.cli:main"
+runtime-generatorKafka = "lsst.ts.sal.salgen.tools.runtime_generator_kafka:main"
+buildKafkaRPMS = "lsst.ts.sal.salgen.tools.build_kafka_rpms:main"
+buildKafkaRPMStests = "lsst.ts.sal.salgen.tools.build_kafka_rpms:main_tests"
+uploadKafkaRPMS = "lsst.ts.sal.salgen.tools.upload_kafka_rpms:main"
 
-[tool.setuptools.dynamic]
-version = { attr = "setuptools_scm.get_version" }
+[tool.setuptools]
+# Shell script salgeneratorKafka runs for the java and rpm steps.
+script-files = [ "bin/make_salUtils" ]
 
 [tool.setuptools.packages.find]
 where = [ "python" ]
+
+[tool.setuptools.package-data]
+"lsst.ts.sal.salgen" = [ "templates/**/*.j2" ]
 
 [tool.setuptools_scm]
 write_to = "python/lsst/ts/sal/version.py"
@@ -34,10 +45,14 @@ __version__ = "{version}"
 [dependency-groups]
 test = [
    "parameterized",
+   "pytest",
+   "pytest-asyncio",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+pythonpath = [ "python" ]
+testpaths = [ "tests" ]
 
 [project.optional-dependencies]
 dev = ["documenteer[pipelines]"]

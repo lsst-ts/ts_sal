@@ -2,7 +2,7 @@
 
 The TCL generator wrote these to ``include/SAL_<subsys>_<topic><kind>.tmp``
 and pasted them into SAL_<subsys>.cpp and the test programs. Here they are
-kept in memory (:data:`salgen.cpptypes.Fragments`); set the environment
+kept in memory (:data:`lsst.ts.sal.salgen.cpptypes.Fragments`); set the environment
 variable ``SALGEN_WRITE_FRAGMENTS=1`` to also write the historic files.
 """
 

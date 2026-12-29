@@ -41,7 +41,7 @@ USAGE = """SAL generatorKafka tool (Kafka) - Usage :
 
 
 def _step(module: str, func: str):
-    mod = importlib.import_module(f"salgen.{module}")
+    mod = importlib.import_module(f".{module}", __package__)
     return getattr(mod, func)
 
 

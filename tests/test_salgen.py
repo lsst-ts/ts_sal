@@ -1,4 +1,4 @@
-"""Unit tests of the salgen core. Run: pytest lsstsal/python/tests
+"""Unit tests of the salgen core. Run: pytest tests
 
 Tests that need ts_xml run only when TS_XML_DIR points at a checkout.
 """
@@ -6,19 +6,16 @@ Tests that need ts_xml run only when TS_XML_DIR points at a checkout.
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from salgen.cli import parse_args  # noqa: E402
-from salgen.cpptypes import CppProgram  # noqa: E402
-from salgen.build import _unique_targets  # noqa: E402
-from salgen.log import SalGenError  # noqa: E402
-from salgen.model import Interface, TopicDef, avro_method, get_alias  # noqa: E402
-from salgen.validate import _tcl_incr, topic_url, validate_enumeration  # noqa: E402
+from lsst.ts.sal.salgen.cli import parse_args
+from lsst.ts.sal.salgen.cpptypes import CppProgram
+from lsst.ts.sal.salgen.build import _unique_targets
+from lsst.ts.sal.salgen.log import SalGenError
+from lsst.ts.sal.salgen.model import Interface, TopicDef, avro_method, get_alias
+from lsst.ts.sal.salgen.validate import _tcl_incr, topic_url, validate_enumeration
 
 
 def test_get_alias() -> None:
@@ -84,7 +81,7 @@ def test_unique_cmake_targets() -> None:
 
 @pytest.mark.skipif(not os.environ.get("TS_XML_DIR"), reason="TS_XML_DIR not set")
 def test_system_dictionary() -> None:
-    from salgen.sysdict import SystemDictionary
+    from lsst.ts.sal.salgen.sysdict import SystemDictionary
 
     base = Path(os.environ["TS_XML_DIR"]) / "python/lsst/ts/xml/data/sal_interfaces"
     sd = SystemDictionary(base)

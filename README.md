@@ -76,11 +76,20 @@ cp ts_xml/python/lsst/ts/xml/data/sal_interfaces/MTMount/*.xml ts_sal/test
 ### Generator
 
 `salgeneratorKafka` (in `bin/`) is a thin launcher for the Python package
-`lsstsal/python/salgen` (Python >= 3.10 and Jinja2 required); it replaces the
+`python/lsst/ts/sal/salgen` (Python >= 3.10 and Jinja2 required); it replaces the
 former TCL scripts. Arguments are an unordered list of subsystem names and
 commands, e.g. `salgeneratorKafka Test Script validate`. `validate` stores the
 parsed interface in `$SAL_WORK_DIR/avro-templates/<component>_model.json`, which
-all later steps read. Unit tests: `pytest lsstsal/python/tests`.
+all later steps read. Unit tests: `pytest tests`.
+
+The tools can also be installed with pip. `ts_xml` is not on PyPI, so install
+it first. The generator uses files from `lsstsal/`, so keep the checkout and
+use an editable install (or set `SAL_HOME` to `<ts_sal>/lsstsal`):
+
+```bash
+pip install -e ts_xml
+pip install -e ts_sal
+```
 
 ### C++
 
