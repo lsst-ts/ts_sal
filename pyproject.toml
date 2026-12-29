@@ -17,12 +17,12 @@ dependencies = [
 ]
 
 [project.scripts]
-salgenerator = "lsst.ts.sal.salgen.cli:main"
-salgeneratorKafka = "lsst.ts.sal.salgen.cli:main"
-runtime-generatorKafka = "lsst.ts.sal.salgen.tools.runtime_generator_kafka:main"
-buildKafkaRPMS = "lsst.ts.sal.salgen.tools.build_kafka_rpms:main"
-buildKafkaRPMStests = "lsst.ts.sal.salgen.tools.build_kafka_rpms:main_tests"
-uploadKafkaRPMS = "lsst.ts.sal.salgen.tools.upload_kafka_rpms:main"
+salgenerator = "lsst.ts.sal.cli:main"
+salgeneratorKafka = "lsst.ts.sal.cli:main"
+runtime-generatorKafka = "lsst.ts.sal.tools.runtime_generator_kafka:main"
+buildKafkaRPMS = "lsst.ts.sal.tools.build_kafka_rpms:main"
+buildKafkaRPMStests = "lsst.ts.sal.tools.build_kafka_rpms:main_tests"
+uploadKafkaRPMS = "lsst.ts.sal.tools.upload_kafka_rpms:main"
 
 [tool.setuptools]
 # Shell script salgeneratorKafka runs for the java and rpm steps.
@@ -32,7 +32,7 @@ script-files = [ "bin/make_salUtils" ]
 where = [ "python" ]
 
 [tool.setuptools.package-data]
-"lsst.ts.sal.salgen" = [ "templates/**/*.j2" ]
+"lsst.ts.sal.data" = [ "cmake/*.cmake", "include/*.h", "include/*.hpp", "templates/**/*.j2" ]
 
 [tool.setuptools_scm]
 write_to = "python/lsst/ts/sal/version.py"

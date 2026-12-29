@@ -55,7 +55,7 @@ def make_sal_includes(config: Config, iface: Interface) -> Fragments:
     src_dir.mkdir(parents=True, exist_ok=True)
     include_dir = work / "include"
     include_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(config.templates_dir / "SAL_defines.h", include_dir / "SAL_defines.h")
+    shutil.copyfile(config.include_dir / "SAL_defines.h", include_dir / "SAL_defines.h")
     _remove_stale_fragments(include_dir, subsys)
 
     generate_avro_cpp(config, subsys)
