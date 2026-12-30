@@ -135,7 +135,7 @@ def build_docs(
     if cpp:
         progress("SAL apidoc - Preparing C++")
         _extract(scripts / "SALDocument_cpp_reqKafka", sal_dir)
-        _copy(config.templates_dir / "SAL_defines.h", sal_dir)
+        _copy(config.include_dir / "SAL_defines.h", sal_dir)
         src = config.work_dir / csc / "cpp" / "src"
         for fname in (f"{name}.cpp", f"{name}.h", f"{name}_actors.h", f"{name}C.h"):
             _copy(src / fname, sal_dir)

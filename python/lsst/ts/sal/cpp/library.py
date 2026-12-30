@@ -18,7 +18,7 @@ from ..cpptypes import Fragments
 from ..log import SalGenError, stdlog
 from ..model import Interface, avro_namespace
 from ..validate import topic_url
-from ._jinja import render
+from ._jinja_render import JinjaRender
 
 __all__ = ["LibraryContext", "generate_library_sources", "tcl_lines"]
 
@@ -66,11 +66,11 @@ class LibraryContext:
 
 # ---------------------------------------------------------------- snippets
 def reader_fragment(base: str, name: str) -> str:
-    return render("reader.cpp.j2", base=base, name=name)
+    return JinjaRender().render("reader.cpp.j2", base=base, name=name)
 
 
 def writer_fragment(ack: bool = False) -> str:
-    return render("writer.cpp.j2", ack=ack, instance="ackdata" if ack else "Instance")
+    return JinjaRender().render("writer.cpp.j2", ack=ack, instance="ackdata" if ack else "Instance")
 
 
 # ------------------------------------------------------------------ header
@@ -88,22 +88,22 @@ def _topic_includes(ctx: LibraryContext, src_dir: Path) -> list[str]:
 
 def _header_declarations(ctx: LibraryContext) -> str:
     base = ctx.base
-    parts = [render("topic.h.j2", base=base, name=name) for name in ctx.active_topics]
+    parts = [JinjaRender().render("topic.h.j2", base=base, name=name) for name in ctx.active_topics]
     stdlog("Generate command alias support for include")
     for alias in ctx.iface.cmd_aliases:
         if alias in ctx.iface.commands:
-            parts.append(render("command.h.j2", i=alias, turl=topic_url(base, alias)))
+            parts.append(JinjaRender().render("command.h.j2", i=alias, turl=topic_url(base, alias)))
     if ctx.iface.evt_aliases:
         stdlog("Generate event alias support for include")
     for alias in ctx.iface.evt_aliases:
         if alias in ctx.iface.events:
-            parts.append(render("event.h.j2", i=alias, turl=topic_url(base, alias)))
+            parts.append(JinjaRender().render("event.h.j2", i=alias, turl=topic_url(base, alias)))
     return "".join(parts)
 
 
 def render_header(ctx: LibraryContext, src_dir: Path) -> str:
     """SAL_<subsys>.h before the SALData substitution."""
-    template = tcl_lines((ctx.config.templates_dir / "SALKAFKA.h.template").read_text())
+    template = tcl_lines((ctx.config.code_templates_dir / "SALKAFKA.h.template").read_text())
     out: list[str] = []
     lines = iter(template)
     rec = ""
@@ -135,7 +135,7 @@ def _support_code(ctx: LibraryContext) -> str:
         else:
             groups["telemetry"].append(name)
     cfg = ctx.config
-    return render(
+    return JinjaRender().render(
         "support.cpp.j2",
         base=ctx.base,
         topics=topics,
@@ -152,7 +152,7 @@ def _support_code(ctx: LibraryContext) -> str:
 def _topic_code(ctx: LibraryContext, name: str) -> str:
     if name in _NO_SAMPLE_CODE:
         return ""
-    return render(
+    return JinjaRender().render(
         "topic.cpp.j2",
         base=ctx.base,
         name=name,
@@ -166,7 +166,7 @@ def _topic_code(ctx: LibraryContext, name: str) -> str:
 
 def _generic_command_code(ctx: LibraryContext) -> str:
     """addgenericcmdcode: SALKAFKA.cpp-cmd.template (LOVE gets only a part)."""
-    lines = tcl_lines((ctx.config.templates_dir / "SALKAFKA.cpp-cmd.template").read_text())
+    lines = tcl_lines((ctx.config.code_templates_dir / "SALKAFKA.cpp-cmd.template").read_text())
     if ctx.base == "LOVE" and "// NOT FOR LOVE CSC" in lines:
         lines = lines[: lines.index("// NOT FOR LOVE CSC")]
     return _join(lines)
@@ -187,7 +187,7 @@ def _command_code(ctx: LibraryContext) -> str:
         name = f"command_{alias}"
         stdlog(f"\t: command alias = {alias} , revcode = {ctx.short_revcode(name)}")
         parts.append(
-            render(
+            JinjaRender().render(
                 "command.cpp.j2",
                 i=alias,
                 subsys=ctx.base,
@@ -205,13 +205,14 @@ def _event_code(ctx: LibraryContext) -> str:
     parts = []
     for alias in ctx.iface.evt_aliases:
         if alias in ctx.iface.events:
-            parts.append(render("event.cpp.j2", i=alias))
+            parts.append(JinjaRender().render("event.cpp.j2", i=alias))
     return "".join(parts)
 
 
 def render_code(ctx: LibraryContext) -> str:
     """SAL_<subsys>.cpp before the SALData/SALResponse substitution."""
-    template = tcl_lines((ctx.config.templates_dir / "SALKAFKA.cpp.template").read_text())
+    template = tcl_lines((ctx.config.code_templates_dir / "SALKAFKA.cpp.template").read_text())
+
     out: list[str] = []
     for rec in template:
         if rec[:22] == "// INSERT TYPE SUPPORT":

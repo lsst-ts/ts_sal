@@ -96,7 +96,7 @@ def make_sal_incl(config: Config, iface: Interface) -> Path:
     (work / "avro-templates" / "sal").mkdir(parents=True, exist_ok=True)
     (work / base / "cpp" / "src").mkdir(parents=True, exist_ok=True)
     (work / "include").mkdir(parents=True, exist_ok=True)
-    shutil.copy(config.templates_dir / "SAL_defines.h", work / "include" / "SAL_defines.h")
+    shutil.copy(config.include_dir / "SAL_defines.h", work / "include" / "SAL_defines.h")
     # makesalincl wipes include/SAL_<base>* and, with cpp selected,
     # regenerates them. As the cpp step runs before this one when both
     # languages are requested, only wipe them for a java-only run.
@@ -148,7 +148,7 @@ def make_sal_code(config: Config, sysdict: SystemDictionary, iface: Interface) -
     """
     base = iface.subsys
     work = config.work_dir
-    tmpl = config.templates_dir
+    tmpl = config.jinja_dir
     ident = f"{base}_{NOTUSED}"
     stdlog(f"Processing {base} {NOTUSED} in {work}")
     make_sal_dirs(config, base, NOTUSED)
@@ -173,7 +173,7 @@ def make_sal_code(config: Config, sysdict: SystemDictionary, iface: Interface) -
 def add_salkafka_types(config: Config, sysdict: SystemDictionary, iface: Interface) -> None:
     """Java branch of addSALKAFKAtypes plus the sreplace2 sed fix-ups."""
     base = iface.subsys
-    tmpl = config.templates_dir
+    tmpl = config.jinja_dir
     pkg = config.work_dir / base / "java" / "src" / "org" / "lsst" / "sal"
     shutil.copy(tmpl / "salActorKafka.java", pkg / "salActor.java")
     shutil.copy(tmpl / "salUtils.java", pkg / "salUtils.java")

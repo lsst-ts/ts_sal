@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._jinja import render
+from ._jinja_render import JinjaRender
 from .structs import TopicStruct
 
 __all__ = ["c_header", "lv_header", "write_struct_headers"]
@@ -33,12 +33,12 @@ def c_header(subsys: str, structs: list[TopicStruct]) -> str:
     text = "\n".join(lines) + "\n"
     # TCL: genackcmdincl ran whenever CMD_ALIASES(subsys) existed, which
     # checkTopicTypes always guaranteed (possibly as an empty list).
-    text += render("ackcmd_c.h.j2", subsys=subsys)
+    text += JinjaRender().render("ackcmd_c.h.j2", subsys=subsys)
     return text + "#endif\n"
 
 
 def lv_header(subsys: str, structs: list[TopicStruct]) -> str:
-    text = render("lvtypes.h.j2")
+    text = JinjaRender().render("lvtypes.h.j2")
     lines = []
     for s in structs:
         lines.append(f"typedef struct {subsys}_{s.name}LV {{")
@@ -46,7 +46,7 @@ def lv_header(subsys: str, structs: list[TopicStruct]) -> str:
         lines.append(f"}} {subsys}_{s.name}_Ctl;")
     if lines:
         text += "\n".join(lines) + "\n"
-    return text + render("ackcmd_lv.h.j2", subsys=subsys)
+    return text + JinjaRender().render("ackcmd_lv.h.j2", subsys=subsys)
 
 
 def write_struct_headers(src_dir: Path, subsys: str, structs: list[TopicStruct]) -> None:

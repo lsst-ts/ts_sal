@@ -226,7 +226,7 @@ class _Generator:
     # ................................................. telemetry samples
     def pubsub_examples(self) -> None:
         """modpubsubexamples + the sed edits of makesalcode, per telemetry topic."""
-        templates = self.config.templates_dir
+        templates = self.config.code_templates_dir
         flags = self.keyed_flags(_FLAGS_SAMPLES)
         for name in sorted(self.iface.tlm_aliases):
             topic_id = f"{self.subsys}_{name}"
@@ -260,7 +260,7 @@ class _Generator:
         if self.subsys != "Test":
             return
         for name in ("sacpp_TestWithSalobj", "sacpp_TestWithSalobjTarget"):
-            data = (self.config.templates_dir / f"{name}.cpp").read_bytes()
+            data = (self.config.code_templates_dir / f"{name}.cpp").read_bytes()
             path = self.work / self.src_rel / f"{name}.cpp"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)

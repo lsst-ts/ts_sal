@@ -7,7 +7,6 @@ external ``avrogencpp`` tool.
 
 from __future__ import annotations
 
-import functools
 import importlib.util
 import json
 import re
@@ -19,19 +18,9 @@ from types import ModuleType
 from ..config import Config
 from ..log import SalGenError, stdlog
 
+from .flattener import flatten_schema
+
 __all__ = ["topic_schemas", "generate_avro_cpp"]
-
-
-@functools.cache
-def _flattener(scripts_dir: Path) -> ModuleType:
-    """Import lsstsal/scripts/flatten_avro_unions.py (shared with the TCL tools)."""
-    path = scripts_dir / "flatten_avro_unions.py"
-    spec = importlib.util.spec_from_file_location("salgen_flatten_avro_unions", path)
-    if spec is None or spec.loader is None:
-        raise SalGenError(f"Cannot load {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def topic_schemas(config: Config, subsys: str) -> list[Path]:
@@ -48,12 +37,8 @@ def topic_schemas(config: Config, subsys: str) -> list[Path]:
 
 
 def flatten_schema_file(config: Config, src: Path, dest: Path) -> None:
-    flattener = _flattener(config.scripts_dir)
     schema = json.loads(src.read_text())
-    try:
-        flattener.flatten_schema(schema)
-    except SystemExit as err:
-        raise SalGenError(f"Cannot flatten {src}: {err}")
+    schema = flatten_schema(schema)
     with dest.open("w") as out:
         json.dump(schema, out, indent=4)
 

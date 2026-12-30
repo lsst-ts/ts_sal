@@ -65,6 +65,10 @@ class Config:
         return self.data_dir / "cmake"
 
     @property
+    def code_templates_dir(self) -> Path:
+        return self.data_dir / "code" / "templates"
+
+    @property
     def include_dir(self) -> Path:
         """Shared header files."""
         return self.data_dir / "include"

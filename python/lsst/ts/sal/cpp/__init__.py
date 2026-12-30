@@ -24,6 +24,7 @@ from .fragments import build_fragments, fragments_for_structs, fragments_request
 from .headers import write_struct_headers
 from .library import generate_library_sources
 from .structs import parse_topic_structs
+from ._jinja_render import JinjaRender
 
 __all__ = ["generate_sal_cpp", "build_fragments"]
 
@@ -115,6 +116,8 @@ def _test_programs(
 
 def generate_sal_cpp(config: Config, sysdict: SystemDictionary, iface: Interface) -> list[CppProgram]:
     """Generate all C++ sources for *iface*; return the programs to build."""
+    JinjaRender().set_directory(config.jinja_dir / "cpp" / "lib")
+
     subsys = iface.subsys
     clear_assets(config, subsys)
     if not iface.has_commands:
