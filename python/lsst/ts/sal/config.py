@@ -74,6 +74,11 @@ class Config:
         return self.data_dir / "include"
 
     @property
+    def java_dir(self) -> Path:
+        """Returns path to Java supporting files."""
+        return self.data_dir / "java"
+
+    @property
     def sal_interfaces_dir(self) -> Path:
         return self.xml_dir / "data" / "sal_interfaces"
 

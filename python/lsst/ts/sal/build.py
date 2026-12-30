@@ -33,7 +33,7 @@ from .log import SalGenError, stdlog
 from .model import Interface
 from .sysdict import SystemDictionary
 
-__all__ = ["write_cmake_project", "configure", "build", "install", "build_lib", "project_dir"]
+__all__ = ["write_cmake_project", "configure", "cmake", "build", "install", "build_lib", "project_dir", "run"]
 
 
 def project_dir(config: Config, subsys: str) -> Path:
@@ -111,14 +111,24 @@ def write_cmake_project(
     return path
 
 
-def _run(cmd: list[str], cwd: Path | None = None) -> None:
+def run(cmd: list[str], cwd: Path | None = None) -> None:
+    """Run command in a given path.
+
+    Parameters
+    ----------
+    cmd : `list[str]`
+        Commands and arguments to execute.
+    cwd : `Path`, optional
+        Command working directory.
+    """
     stdlog("+ " + shlex.join(cmd))
     res = subprocess.run(cmd, cwd=cwd)
     if res.returncode != 0:
         raise SalGenError(f"command failed ({res.returncode}): {shlex.join(cmd)}")
 
 
-def _cmake() -> str:
+def cmake() -> str:
+    """Returns cmake binary."""
     exe = shutil.which("cmake")
     if exe is None:
         raise SalGenError("cmake not found on PATH")
@@ -131,7 +141,7 @@ def configure(config: Config, subsys: str, build_tests: bool = True, extra: list
     if not (pdir / "CMakeLists.txt").exists():
         raise SalGenError(f"{pdir}/CMakeLists.txt not found - run 'salgeneratorKafka {subsys} sal cpp' first")
     bdir = build_dir(config, subsys)
-    cmd = [_cmake(), "-S", str(pdir), "-B", str(bdir)]
+    cmd = [cmake(), "-S", str(pdir), "-B", str(bdir)]
     if config.verbose:
         cmd += ["-DCMAKE_VERBOSE_MAKEFILE=1"]
     if not os.environ.get("CMAKE_GENERATOR") and not (bdir / "CMakeCache.txt").exists():
@@ -140,22 +150,22 @@ def configure(config: Config, subsys: str, build_tests: bool = True, extra: list
     cmd += [f"-DSAL_BUILD_TESTS={'ON' if build_tests else 'OFF'}", "-DCMAKE_INSTALL_LIBDIR=lib"]
     cmd += extra or []
     cmd += shlex.split(os.environ.get("SAL_CMAKE_ARGS", ""))
-    _run(cmd)
+    run(cmd)
     return bdir
 
 
 def build(config: Config, subsys: str, targets: list[str] | None = None) -> None:
-    cmd = [_cmake(), "--build", str(build_dir(config, subsys))]
+    cmd = [cmake(), "--build", str(build_dir(config, subsys))]
     if "CMAKE_BUILD_PARALLEL_LEVEL" not in os.environ and "-j" not in os.environ.get("MAKEFLAGS", ""):
         cmd += ["--parallel", str(os.cpu_count() or 1)]
     for t in targets or []:
         cmd += ["--target", t]
-    _run(cmd)
+    run(cmd)
 
 
 def install(config: Config, subsys: str, prefix: Path | None = None) -> None:
     prefix = prefix or config.work_dir
-    _run([_cmake(), "--install", str(build_dir(config, subsys)), "--prefix", str(prefix)])
+    run([cmake(), "--install", str(build_dir(config, subsys)), "--prefix", str(prefix)])
 
 
 def build_sal_cpp(config: Config, sysdict: SystemDictionary, iface: Interface, programs: list[CppProgram]) -> None:

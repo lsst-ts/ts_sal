@@ -22,14 +22,12 @@ otherwise unreachable in the TCL and therefore not ported.
 
 from __future__ import annotations
 
-import os
 import shutil
-import subprocess
-import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from .build import cmake, run
 from .config import Config
 from .javagen import check_topic_types, render, substitute, touch
 from .log import stdlog, trace
@@ -148,7 +146,7 @@ def make_sal_code(config: Config, sysdict: SystemDictionary, iface: Interface) -
     """
     base = iface.subsys
     work = config.work_dir
-    tmpl = config.jinja_dir
+    tmpl = config.code_templates_dir
     ident = f"{base}_{NOTUSED}"
     stdlog(f"Processing {base} {NOTUSED} in {work}")
     make_sal_dirs(config, base, NOTUSED)
@@ -173,7 +171,7 @@ def make_sal_code(config: Config, sysdict: SystemDictionary, iface: Interface) -
 def add_salkafka_types(config: Config, sysdict: SystemDictionary, iface: Interface) -> None:
     """Java branch of addSALKAFKAtypes plus the sreplace2 sed fix-ups."""
     base = iface.subsys
-    tmpl = config.jinja_dir
+    tmpl = config.code_templates_dir
     pkg = config.work_dir / base / "java" / "src" / "org" / "lsst" / "sal"
     shutil.copy(tmpl / "salActorKafka.java", pkg / "salActor.java")
     shutil.copy(tmpl / "salUtils.java", pkg / "salUtils.java")
@@ -261,17 +259,7 @@ def gen_telemetry_codes(config: Config, iface: Interface) -> None:
 
 
 def make_sal_utils(config: Config) -> None:
-    """Run the ``make_salUtils`` shell script; failures are only logged."""
-    script = shutil.which("make_salUtils") or str(config.ts_sal_dir / "bin" / "make_salUtils")
-    if not Path(script).exists():
-        script = str(config.sal_home.parent / "bin" / "make_salUtils")
-    env = {**os.environ, "SAL_WORK_DIR": str(config.work_dir), "SAL_DIR": str(config.scripts_dir)}
-    try:
-        res = subprocess.run([script], cwd=config.work_dir, env=env, capture_output=True, text=True)
-    except OSError as err:
-        print(f"couldn't execute \"{script}\": {err}", file=sys.stderr, flush=True)
-        return
-    if res.returncode != 0 or res.stderr:
-        print((res.stdout + res.stderr).rstrip("\n"), file=sys.stderr, flush=True)
-    else:
-        trace(res.stdout)
+    """Run cmake for data/java to build Java binding."""
+    run([cmake(), "-B", "build"], config.java_dir)
+    run([cmake(), "--build", "build"], config.java_dir)
+    run([cmake(), "--install", "build", "--prefix", str(config.work_dir / "java")], config.java_dir)

@@ -24,21 +24,23 @@ buildKafkaRPMS = "lsst.ts.sal.tools.build_kafka_rpms:main"
 buildKafkaRPMStests = "lsst.ts.sal.tools.build_kafka_rpms:main_tests"
 uploadKafkaRPMS = "lsst.ts.sal.tools.upload_kafka_rpms:main"
 
-[tool.setuptools]
-# Shell script salgeneratorKafka runs for the java and rpm steps.
-script-files = [ "bin/make_salUtils" ]
-
 [tool.setuptools.packages.find]
 where = [ "python" ]
 
 [tool.setuptools.package-data]
 "lsst.ts.sal.data" = [
+  "code/c/*.c",
   "code/templates/*.template",
   "code/templates/*.java",
   "cmake/*.cmake",
   "cmake/*.cmake.in",
   "include/*.h",
   "include/*.hpp",
+  "java/salUtils.c",
+  "java/salUtils.java",
+  "java/CMakeLists.txt",
+  "java/set-tai/CMakeLists.txt",
+  "java/set-tai/set-tai.c",
   "templates/**/*.j2"
 ]
 
