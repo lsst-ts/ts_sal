@@ -12,7 +12,7 @@ java``:
   ``salActor.java``, ``salUtils.java`` and ``SAL_<subsys>.java``
   (``addSALKAFKAtypes`` in gensalgetputKafka.tcl), plus the empty
   ``saj_<subsys>_types.jar`` placeholders;
-* ``genTelemetryCodes`` - only runs the external ``make_salUtils`` script.
+* ``genTelemetryCodes`` - only builds ``data/java`` (salUtils, set-tai).
 
 Everything else the TCL Java generator could produce (per topic
 publisher/subscriber samples, getSample/putSample, command/event alias
@@ -34,7 +34,7 @@ from .log import stdlog, trace
 from .model import Interface, avro_namespace
 from .sysdict import SystemDictionary
 
-__all__ = ["generate_sal_java"]
+__all__ = ["generate_sal_java", "make_sal_utils"]
 
 # Pseudo topic name used by genGenericCodes.
 NOTUSED = "notused"
@@ -174,7 +174,7 @@ def add_salkafka_types(config: Config, sysdict: SystemDictionary, iface: Interfa
     tmpl = config.code_templates_dir
     pkg = config.work_dir / base / "java" / "src" / "org" / "lsst" / "sal"
     shutil.copy(tmpl / "salActorKafka.java", pkg / "salActor.java")
-    shutil.copy(tmpl / "salUtils.java", pkg / "salUtils.java")
+    shutil.copy(config.java_dir / "salUtils.java", pkg / "salUtils.java")
 
     rel = f"{base}/java/src/org/lsst/sal/SAL_{base}.java"
     print(f"Configuring {rel}", flush=True)
@@ -259,7 +259,8 @@ def gen_telemetry_codes(config: Config, iface: Interface) -> None:
 
 
 def make_sal_utils(config: Config) -> None:
-    """Run cmake for data/java to build Java binding."""
-    run([cmake(), "-B", "build"], config.java_dir)
-    run([cmake(), "--build", "build"], config.java_dir)
-    run([cmake(), "--install", "build", "--prefix", str(config.work_dir / "java")], config.java_dir)
+    """Build data/java (salUtils, set-tai) and install it to ``$SAL_WORK_DIR/java``."""
+    build_dir = str(config.work_dir / "salUtils")
+    run([cmake(), "-S", str(config.java_dir), "-B", build_dir])
+    run([cmake(), "--build", build_dir])
+    run([cmake(), "--install", build_dir, "--prefix", str(config.work_dir / "java")])

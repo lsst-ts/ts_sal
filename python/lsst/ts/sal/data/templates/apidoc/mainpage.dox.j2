@@ -1,0 +1,13 @@
+/** @mainpage {{ name }} API documentation
+
+{% if cpp %}
+The C++ interface is the class ::{{ name }}. It uses these structures:
+
+{% for struct in structs %}
+- ::{{ struct }}
+{% endfor %}
+- ::salActor
+{% else %}
+{{ name }} has no C++ interface.
+{% endif %}
+*/

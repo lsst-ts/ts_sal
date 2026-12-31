@@ -1,36 +1,34 @@
+# This file is part of ts_sal.
+#
+# Developed for the Vera C. Rubin Observatory Telescope and Site Systems.
+# This product includes software developed by the LSST Project
+# (https://www.lsst.org).
+# See the COPYRIGHT file at the top-level directory of this distribution
+# for details of code ownership.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+
 """Sphinx configuration file for an LSST stack package.
+
 This configuration only affects single-package Sphinx documentation builds.
+For more information, see:
+https://developer.lsst.io/stack/building-single-package-docs.html
 """
 
+from documenteer.conf.pipelinespkg import html_theme_options
 
-# Project information
-project = 'ts_sal'
-copyright = '2025, LSST'
-author = 'LSST'
-
-# General configuration
-extensions = [
-    'sphinx.ext.autodoc',
-    'sphinx.ext.intersphinx',
-    'sphinx.ext.todo',
-    'sphinx.ext.viewcode',
-    'sphinx_prompt',  # Provides .. prompt:: directive for bash/shell examples
-]
-
-templates_path = ['_templates']
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
-
-# Options for HTML output
-html_theme = 'alabaster'
-html_static_path = []
+project = "ts_sal"
+html_theme_options["logotext"] = project
 html_title = project
 html_short_title = project
-
-# Extension configuration
-intersphinx_mapping = {
-    'python': ('https://docs.python.org/3', None),
-    'ts_sal': ('https://ts-sal.lsst.io', None),
-}
-
-# Suppress warnings
-suppress_warnings = ['config.cache']

@@ -11,13 +11,13 @@ project(set-tai
 add_jar(javasalUtils salUtils.java GENERATE_NATIVE_HEADERS headers
   DESTINATION INSTALL include)
 
-add_library(libsalUtils SHARED salUtils.c)
-target_include_directories(libsalUtils
+add_library(salUtils SHARED salUtils.c)
+target_include_directories(salUtils
   PRIVATE
     ${JNI_INCLUDE_DIRS}
     ${JAVA_INCLUDE_PATH2}
 )
-target_link_libraries(libsalUtils 
+target_link_libraries(salUtils 
   PRIVATE
     headers
     JNI::JNI
@@ -27,7 +27,7 @@ get_property(javasalUtils_CLASSDIR TARGET javasalUtils PROPERTY CLASSDIR)
 cmake_path(APPEND javasalUtils_CLASSDIR "org")
 
 install_jar(javasalUtils DESTINATION "lib")
-install(TARGETS libsalUtils DESTINATION "lib")
+install(TARGETS salUtils DESTINATION "lib")
 install(DIRECTORY ${javasalUtils_CLASSDIR} DESTINATION "lib")
 
 add_subdirectory(set-tai)

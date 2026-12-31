@@ -79,6 +79,11 @@ class Config:
         return self.data_dir / "java"
 
     @property
+    def apidoc_dir(self) -> Path:
+        """Doxygen configuration of the ``apidoc`` step."""
+        return self.data_dir / "apidoc"
+
+    @property
     def sal_interfaces_dir(self) -> Path:
         return self.xml_dir / "data" / "sal_interfaces"
 
@@ -89,6 +94,23 @@ class Config:
     @property
     def avro_templates(self) -> Path:
         return self.work_dir / "avro-templates"
+
+    @property
+    def ts_sal_dir(self) -> Path:
+        """ts_sal checkout: ``TS_SAL_DIR``, or the tree of an editable install.
+
+        ``apidoc`` writes its HTML there, ``rpm`` needs files from it.
+        """
+        path = _env_path("TS_SAL_DIR", _PKG_DIR.parents[3])
+        assert path is not None
+        if not (path / "lsstsal" / "scripts").is_dir():
+            raise SalGenError(f"{path} is not a ts_sal checkout, please set TS_SAL_DIR")
+        return path
+
+    @property
+    def scripts_dir(self) -> Path:
+        """Supporting files of the ``rpm`` step."""
+        return self.ts_sal_dir / "lsstsal" / "scripts"
 
     def has(self, option: str) -> bool:
         return option in self.options
@@ -120,7 +142,7 @@ class Config:
         if cls.data_dir is None or not cls.data_dir.exists():
             raise SalGenError(f"Please adjust TS_SAL_DATA_DIR ({cls.data_dir}) so it is correct")
 
-        sal_prefix = _env_path("LSST_SAL_PREFIX", "test")
+        sal_prefix = _env_path("LSST_SAL_PREFIX", Path("test"))
         assert sal_prefix is not None
 
         return cls(

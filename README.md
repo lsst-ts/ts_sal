@@ -76,15 +76,15 @@ cp ts_xml/python/lsst/ts/xml/data/sal_interfaces/MTMount/*.xml ts_sal/test
 ### Generator
 
 `salgeneratorKafka` (in `bin/`) is a thin launcher for the Python package
-`python/lsst/ts/sal/salgen` (Python >= 3.10 and Jinja2 required); it replaces the
+`python/lsst/ts/sal` (Python >= 3.10 and Jinja2 required); it replaces the
 former TCL scripts. Arguments are an unordered list of subsystem names and
 commands, e.g. `salgeneratorKafka Test Script validate`. `validate` stores the
 parsed interface in `$SAL_WORK_DIR/avro-templates/<component>_model.json`, which
 all later steps read. Unit tests: `pytest tests`.
 
 The tools can also be installed with pip. `ts_xml` is not on PyPI, so install
-it first. The generator uses files from `lsstsal/`, so keep the checkout and
-use an editable install (or set `SAL_HOME` to `<ts_sal>/lsstsal`):
+it first. `rpm` uses files from the ts_sal checkout and `apidoc` writes to it, so
+use an editable install (or set `TS_SAL_DIR` to the checkout):
 
 ```bash
 pip install -e ts_xml
@@ -124,7 +124,7 @@ target_link_libraries(my_csc PRIVATE SAL::MTMount)   # or SAL::MTMount_static
 
 Dependencies (librdkafka++, avro-cpp, libschemaregistry) are found through
 their CMake packages, pkg-config or the standard library paths (see
-`lsstsal/cmake/SALDependencies.cmake`). Extra configure arguments are passed
+`python/lsst/ts/sal/data/cmake/SALDependencies.cmake`). Extra configure arguments are passed
 via `SAL_CMAKE_ARGS`; CMake also honours `CMAKE_TOOLCHAIN_FILE`, `CC`/`CXX`,
 `CMAKE_PREFIX_PATH`, and build parallelism comes from
 `CMAKE_BUILD_PARALLEL_LEVEL` (or `MAKEFLAGS`). For example, to cross compile:
@@ -177,6 +177,19 @@ mvn test
 The `labview` command is not available with the Kafka SAL: the LabVIEW
 low-level interface generator (`genshmemlabview`) was written for OpenSplice
 DDS shared memory and was never ported.
+
+### API documentation and RPMs
+
+Both commands need the output of the earlier steps in `$SAL_WORK_DIR`:
+
+```bash
+salgeneratorKafka <component_name> apidoc     # after validate, sal cpp
+salgeneratorKafka <component_name> rpm        # after validate, sal cpp, lib (and sal java, maven)
+```
+
+`apidoc` needs Doxygen and writes to
+`ts_sal/doc/_build/html/apiDocumentation/SAL_<component_name>`. `rpm` needs
+`rpmbuild` and a JDK, and writes to `$SAL_WORK_DIR/rpmbuild/RPMS`.
 
 ## Kafka Consumer Group Naming
 

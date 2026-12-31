@@ -7,15 +7,19 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from lsst.ts.sal.salgen.cli import parse_args
-from lsst.ts.sal.salgen.cpptypes import CppProgram
-from lsst.ts.sal.salgen.build import _unique_targets
-from lsst.ts.sal.salgen.log import SalGenError
-from lsst.ts.sal.salgen.model import Interface, TopicDef, avro_method, get_alias
-from lsst.ts.sal.salgen.validate import _tcl_incr, topic_url, validate_enumeration
+from lsst.ts.sal.cli import parse_args
+from lsst.ts.sal.cpptypes import CppProgram
+from lsst.ts.sal.build import _unique_targets
+from lsst.ts.sal.config import Config
+from lsst.ts.sal.log import SalGenError
+from lsst.ts.sal.model import Interface, TopicDef, avro_method, get_alias
+from lsst.ts.sal.rpm import RpmBuilder, short_version
+from lsst.ts.sal.tools.common import render
+from lsst.ts.sal.validate import _tcl_incr, topic_url, validate_enumeration
 
 
 def test_get_alias() -> None:
@@ -81,7 +85,7 @@ def test_unique_cmake_targets() -> None:
 
 @pytest.mark.skipif(not os.environ.get("TS_XML_DIR"), reason="TS_XML_DIR not set")
 def test_system_dictionary() -> None:
-    from lsst.ts.sal.salgen.sysdict import SystemDictionary
+    from lsst.ts.sal.sysdict import SystemDictionary
 
     base = Path(os.environ["TS_XML_DIR"]) / "python/lsst/ts/xml/data/sal_interfaces"
     sd = SystemDictionary(base)
@@ -89,3 +93,43 @@ def test_system_dictionary() -> None:
     assert ("1", "any") in sd["Test"].index_enumeration
     assert not sd["ATDome"].keyed
     assert "command_start" in sd["Test"].generics_used
+
+
+def test_ts_sal_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = Config(tmp_path, tmp_path, tmp_path, tmp_path, "11.0.1", "28.1.0", "1.12.0", "sal", "sal")
+    monkeypatch.setenv("TS_SAL_DIR", str(tmp_path))
+    with pytest.raises(SalGenError):
+        config.scripts_dir
+    monkeypatch.delenv("TS_SAL_DIR")
+    assert (config.scripts_dir / "leap-seconds.list").is_file()
+
+
+def test_apidoc_rpm_templates() -> None:
+    page = render("apidoc/mainpage.dox.j2", name="SAL_Test", cpp=True, structs=["SAL_Test_startC"])
+    assert "@mainpage SAL_Test" in page
+    assert "- ::SAL_Test_startC\n" in page
+    spec = render(
+        "rpm/subsystem.spec.j2", subsys="Test", rpmversion="28.1.0", release="11.0.1", work_dir="/w", files=["/opt/a"]
+    )
+    assert "Name: Test\nVersion: 28.1.0\n" in spec
+    assert "%files\n/opt/a\n" in spec
+
+
+def test_short_version() -> None:
+    assert short_version("28.1.0-11-g8e6d97ef") == "28.1.0"
+    assert short_version("11.0.2.dev12+g80db74ee9") == "11.0.2"
+
+
+def test_rpm_needs_libraries(tmp_path: Path) -> None:
+    config = Config(tmp_path, tmp_path, tmp_path, tmp_path, "11.0.1", "28.1.0", "1.12.0", "sal", "sal")
+
+    def builder(*languages: str) -> RpmBuilder:
+        return RpmBuilder(config, {"Test": SimpleNamespace(runtime_languages=set(languages))}, "Test")
+
+    builder("java").check_libraries()
+    (tmp_path / "lib").mkdir()
+    for ext in ("a", "so"):
+        with pytest.raises(SalGenError, match="libSAL_Test.so.* not found"):
+            builder("cpp").check_libraries()
+        (tmp_path / "lib" / f"libSAL_Test.{ext}").touch()
+    builder("cpp").check_libraries()

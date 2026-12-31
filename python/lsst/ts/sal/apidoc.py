@@ -1,10 +1,9 @@
-"""``apidoc`` step: Doxygen/Sphinx API documentation of the generated C++ API.
+"""``apidoc`` step: Doxygen API documentation of the generated C++ API.
 
 Port of ``apiDocumentationKafka.tcl`` plus the ``apidoc`` block of
-``salgeneratorKafka``. For every subsystem a CMake project is assembled in
-``$SAL_WORK_DIR/docbuild_<subsys>`` from the ``SALDocument_*`` tarballs and the
-generated C++ sources, built with ``cmake3``/``make`` and the resulting Sphinx
-HTML moved to ``$TS_SAL_DIR/doc/_build/html/apiDocumentation/SAL_<subsys>``.
+``salgeneratorKafka``. For every subsystem Doxygen runs in
+``$SAL_WORK_DIR/docbuild_<subsys>`` on the generated C++ sources, configured by
+``data/apidoc/Doxyfile.in``, and its HTML is moved to ``$TS_SAL_DIR/doc/_build/html/apiDocumentation/SAL_<subsys>``.
 
 With ``upload`` the collected HTML is committed to the ts_sal_apidoc
 repository instead (work directory ``docbuild_upload``).
@@ -16,19 +15,16 @@ Progress goes to ``$SAL_WORK_DIR/docbuild_<subsys>.log`` (the TCL used
 from __future__ import annotations
 
 import shutil
-import tarfile
 from pathlib import Path
 
 from .config import Config
-from .log import is_verbose, stdlog
+from .log import SalGenError, is_verbose, stdlog
 from .sysdict import SystemDictionary
-from .tools.common import render, replace_in_file, run_logged
+from .tools.common import render, run_logged
 
 __all__ = ["run_apidoc", "build_docs", "upload_docs", "APIDOC_REPO"]
 
 APIDOC_REPO = "ssh://git@github.com/lsst-ts/ts_sal_apidoc"
-# The TCL hard-coded cmake3 (the CentOS 7 name of CMake 3).
-CMAKE = "cmake3"
 
 
 class DocBuildError(Exception):
@@ -54,14 +50,13 @@ class _Progress:
 def run_apidoc(config: Config, sysdict: SystemDictionary, subsystems: list[str], upload: bool = False) -> None:
     """Build (or, with *upload*, publish) the API documentation."""
     targets = ["upload"] if upload else subsystems
+    failed = []
     for csc in targets:
         if csc != "upload":
             stdlog(f"Building API documentation for {csc} subsystem")
         progress = _Progress(config.work_dir / f"docbuild_{csc}.log")
         progress("SAL apidoc - Initializing")
         docbuild = config.work_dir / f"docbuild_{csc}"
-        (docbuild / "cmake").mkdir(parents=True, exist_ok=True)
-        (docbuild / "apiDocumentation").mkdir(parents=True, exist_ok=True)
         try:
             if csc == "upload":
                 upload_docs(config, sysdict, docbuild, progress)
@@ -75,27 +70,11 @@ def run_apidoc(config: Config, sysdict: SystemDictionary, subsystems: list[str],
             for line in progress.output:
                 stdlog(line)
             stdlog(str(err))
+            failed.append(csc)
         for line in progress.lines():
             stdlog(line)
-
-
-def _copy(src: Path, dest_dir: Path) -> None:
-    try:
-        shutil.copy(src, dest_dir / src.name)
-    except OSError as err:
-        raise DocBuildError(f"cp: cannot copy {src}: {err.strerror}")
-
-
-def _glob(directory: Path, pattern: str) -> list[Path]:
-    found = sorted(directory.glob(pattern))
-    if not found:
-        raise DocBuildError(f'no files matched glob pattern "{directory}/{pattern}"')
-    return found
-
-
-def _extract(tarball: Path, dest: Path) -> None:
-    with tarfile.open(tarball) as tar:
-        tar.extractall(dest, filter="data")
+    if failed:
+        raise SalGenError(f"API documentation failed for {', '.join(failed)}")
 
 
 def doxygen_structs(header: Path) -> list[str]:
@@ -107,74 +86,52 @@ def doxygen_structs(header: Path) -> list[str]:
 def build_docs(
     config: Config, sysdict: SystemDictionary, csc: str, docbuild: Path, progress: _Progress
 ) -> None:
-    """Assemble and build the documentation project of one subsystem."""
+    """Run Doxygen for one subsystem and publish its HTML."""
     name = f"SAL_{csc}"
     cpp = "cpp" in sysdict[csc].runtime_languages
-    scripts = config.scripts_dir
     api_html = config.ts_sal_dir / "doc" / "_build" / "html" / "apiDocumentation"
 
     progress(f"SAL apidoc - Processing {csc}")
-    for stale in (
-        "CMakeFiles",
-        "cmake_install.cmake",
-        "CMakeDoxyfile.in",
-        "CMakeDoxygenDefaults.cmake",
-        "doxygen",
-        "sphinx",
-        "docs",
-        name,
-    ):
-        _remove(docbuild / stale)
+    _remove(docbuild)
     _remove(api_html / name)
-    sal_dir = docbuild / name
-    sal_dir.mkdir(parents=True)
+    docbuild.mkdir()
 
-    (docbuild / "CMakeLists.txt").write_text(render("apidoc/CMakeLists.txt.j2", name=name, cpp=cpp))
-    _extract(scripts / "SALDocument_docs_req", docbuild)
-
+    mainpage = docbuild / "mainpage.dox"
+    inputs = [mainpage]
+    structs: list[str] = []
     if cpp:
-        progress("SAL apidoc - Preparing C++")
-        _extract(scripts / "SALDocument_cpp_reqKafka", sal_dir)
-        _copy(config.include_dir / "SAL_defines.h", sal_dir)
         src = config.work_dir / csc / "cpp" / "src"
-        for fname in (f"{name}.cpp", f"{name}.h", f"{name}_actors.h", f"{name}C.h"):
-            _copy(src / fname, sal_dir)
-        for pattern in ("*.cpp", "*.h", "*.hh"):
-            for path in _glob(src, pattern):
-                _copy(path, sal_dir)
+        header = src / f"{name}C.h"
+        if not header.exists():
+            raise DocBuildError(f"{header} not found - run 'salgeneratorKafka {csc} sal cpp' first")
+        structs = doxygen_structs(header)
+        inputs += [src, config.include_dir / "SAL_defines.h"]
+    mainpage.write_text(render("apidoc/mainpage.dox.j2", name=name, cpp=cpp, structs=structs))
 
-    progress("SAL apidoc - Generating sphinx input")
-    if cpp:
-        (sal_dir / "CMakeLists.txt").write_text(render("apidoc/lib_CMakeLists.txt.j2", name=name))
-    for fname in ("docs/CMakeLists.txt", "docs/conf.py", "CMakeLists.txt"):
-        replace_in_file(docbuild / fname, "SALDocument", name)
-
-    structs = doxygen_structs(sal_dir / f"{name}C.h") if cpp else []
-    (docbuild / "docs" / "index.rst").write_text(
-        render("apidoc/index.rst.j2", name=name, cpp=cpp, structs=structs)
-    )
+    doxyfile = (config.apidoc_dir / "Doxyfile.in").read_text()
+    for key, value in (
+        ("PROJECT_NAME", name),
+        ("PROJECT_LOGO", config.apidoc_dir / "Rubin_logo.gif"),
+        ("INPUT", '" "'.join(str(path) for path in inputs)),
+        ("OUTPUT_DIR", docbuild),
+    ):
+        doxyfile = doxyfile.replace(f"@{key}@", str(value))
+    (docbuild / "Doxyfile").write_text(doxyfile)
 
     progress(f"SAL apidoc - Building {csc} API documentation")
-    res = run_logged([CMAKE, "."], cwd=docbuild)
+    res = run_logged(["doxygen", "Doxyfile"], cwd=docbuild)
+    progress.output.append(res.output)
     if not res:
-        progress.output.append(res.output)
-    doxyfile = docbuild / "docs" / "Doxyfile.in"
-    replace_in_file(doxyfile, "WARN_IF_UNDOCUMENTED   = YES", "WARN_IF_UNDOCUMENTED   = NO")
-    replace_in_file(doxyfile, "GENERATE_LATEX         = YES", "GENERATE_LATEX         = NO")
-    res = run_logged(["make"], cwd=docbuild)
-    if not res:
-        progress.output.append(res.output)
+        raise DocBuildError("doxygen failed")
     progress("SAL apidoc - Build complete")
 
     api_html.mkdir(parents=True, exist_ok=True)
-    sphinx = docbuild / "docs" / "sphinx"
-    if not sphinx.is_dir():
-        raise DocBuildError(f"mv: cannot move '{sphinx}': documentation was not built")
-    shutil.move(sphinx, api_html / name)
+    shutil.move(docbuild / "html", api_html / name)
 
 
 def upload_docs(config: Config, sysdict: SystemDictionary, docbuild: Path, progress: _Progress) -> None:
     """Commit ``$TS_SAL_DIR/doc/_build`` to ts_sal_apidoc and push it."""
+    docbuild.mkdir(exist_ok=True)
     repo = docbuild / "ts_sal_apidoc"
     _remove(repo)
     res = run_logged(["git", "clone", "-q", APIDOC_REPO], cwd=docbuild)

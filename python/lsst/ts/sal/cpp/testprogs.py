@@ -13,7 +13,7 @@ Port of the C++ parts of
 * ``salcpptestgen`` - the ``sacpp_TestWithSalobj*.cpp`` copies for ``Test``.
 
 Only the sources are written here. Instead of the historic Makefiles, a
-:class:`~lsst.ts.sal.salgen.cpptypes.CppProgram` is returned for every executable they
+:class:`~lsst.ts.sal.cpptypes.CppProgram` is returned for every executable they
 built; the CMake layer builds those.
 """
 

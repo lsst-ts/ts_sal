@@ -3,10 +3,10 @@
 Port of the ``sal`` + ``cpp`` branch of salgeneratorKafka: clearAssets,
 makesalincl (gensimplesampleKafka.tcl), genGenericCodes/genTelemetryCodes
 (gensalcodesKafka.tcl -> makesalcode -> addSALKAFKAtypes) and checkAssets.
-Test and sample programs are delegated to :mod:`lsst.ts.sal.salgen.cpp.testprogs`.
+Test and sample programs are delegated to :mod:`lsst.ts.sal.cpp.testprogs`.
 
 Nothing is compiled here and no Makefiles are written; the build is done by
-CMake (:mod:`lsst.ts.sal.salgen.build`).
+CMake (:mod:`lsst.ts.sal.build`).
 """
 
 from __future__ import annotations

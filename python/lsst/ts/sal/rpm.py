@@ -13,10 +13,10 @@ Port of ``gensalrpmsKafka.tcl`` as driven by the ``rpm`` block of
 
 then runs ``rpmbuild``. Once an RPM was built, the singleton packages
 ``ts_sal_utilsKafka``, ``ts_sal_runtime`` and ``ts_sal_ATruntime`` are
-generated as well, unless already present in ``rpmbuild/RPMS/x86_64``.
+generated as well, unless already present in ``rpmbuild/RPMS``.
 
 Deviation from the TCL: the runtime RPM ships ``<S>_model.json`` (the
-persisted :class:`~lsst.ts.sal.salgen.model.Interface`) in ``opt/lsst/ts_sal/scripts``
+persisted :class:`~lsst.ts.sal.model.Interface`) in ``opt/lsst/ts_sal/scripts``
 instead of ``<S>_revCodes.tcl``. rpmbuild logs go to ``rpmbuild/`` instead
 of ``/tmp``.
 
@@ -33,7 +33,9 @@ import shutil
 from pathlib import Path
 
 from .config import Config
-from .log import is_verbose, stdlog
+from .java import make_sal_utils
+from .log import SalGenError, is_verbose, stdlog
+from .maven import maven_release
 from .model import Interface
 from .sysdict import SystemDictionary
 from .tools.common import copy_asset, copy_tree, find_files, make_tarball, readdir_glob, render, run_logged
@@ -101,6 +103,15 @@ class RpmBuilder:
         return self.work / "rpmbuild"
 
     # ---------------------------------------------------------------- tree
+    def check_libraries(self) -> None:
+        """Raise `SalGenError` when a C++ library the runtime RPM ships is missing."""
+        if "cpp" not in self.languages:
+            return
+        libs = [self.work / "lib" / f"libSAL_{self.subsys}.{ext}" for ext in ("so", "a")]
+        missing = [str(lib) for lib in libs if not lib.exists()]
+        if missing:
+            raise SalGenError(f"{', '.join(missing)} not found - run 'salgeneratorKafka {self.subsys} lib' first")
+
     def update_runtime(self, with_test: bool = False) -> None:
         """Port of ``updateruntime``: build the (test) runtime RPM."""
         subsys = self.subsys
@@ -153,8 +164,7 @@ class RpmBuilder:
         if "java" in self.languages:
             (sal / "jar").mkdir(exist_ok=True)
             copy_asset(work / "lib" / f"saj_{subsys}_types.jar", sal / "jar")
-            # TCL quirk: maven used <xml>_<sal><rel>, this looks for <xml>~<rel>_<sal>
-            mvn = f"{subsys}-{self.rpm_version}_{self.sal_version}"
+            mvn = f"{subsys}-{maven_release(self.config)}"
             copy_asset(work / "maven" / mvn / "target" / f"sal_{mvn}.jar", sal / "jar")
         xml_dest = base / "opt/lsst/ts_xml/python/lsst/ts/xml/data/sal_interfaces" / subsys
         xml_dest.mkdir(parents=True, exist_ok=True)
@@ -233,7 +243,7 @@ class RpmBuilder:
         env = {"QA_RPATHS": "0x001F"} if qa_rpaths else None
         result = None
         for args in passes:
-            result = run_logged(["rpmbuild", *args, spec], log=log, env=env)
+            result = run_logged(["rpmbuild", "--define", f"_topdir {self.rpmbuild}", *args, spec], log=log, env=env)
         output = log.read_text().rstrip("\n")
         if result is None or not result:
             raise RpmError(f"{output}\nchild process exited abnormally".lstrip("\n"))
@@ -243,8 +253,7 @@ class RpmBuilder:
     # ---------------------------------------------------------- singletons
     def update_singleton(self, name: str) -> None:
         """``updatesingletons``: generate *name* unless an RPM already exists."""
-        rpms = self.rpmbuild / "RPMS" / "x86_64"
-        if readdir_glob(rpms, prefix=f"{name}-{self.sal_version}"):
+        if any((self.rpmbuild / "RPMS").glob(f"*/{name}-{self.sal_version}*")):
             return
         if name == "ts_sal_utilsKafka":
             self.generate_utils_rpm()
@@ -272,19 +281,21 @@ class RpmBuilder:
         )
         base_name = f"ts_sal_utilsKafka-{version}"
         base = self.work / base_name
+        build_copy = self.rpmbuild / "BUILD" / base_name
+        # leftovers of an interrupted run
+        _rm(base)
+        _rm(build_copy)
         sal = base / "opt" / "lsst" / "ts_sal"
         for sub in ("etc/systemd/system", "opt/lsst/ts_sal/bin", "opt/lsst/ts_sal/lib/pkgconfig",
                     "opt/lsst/ts_sal/etc", "opt/lsst/ts_sal/include"):
             (base / sub).mkdir(parents=True, exist_ok=True)
         (base / "etc/systemd/system/ts_sal_settai.service").write_text(render("rpm/ts_sal_settai.service.j2"))
-        res = run_logged(["make_salUtils"], cwd=self.work)
-        if not res:
-            raise RpmError(f"{res.output}\nchild process exited abnormally".lstrip("\n"))
-        copy_asset(self.work / "include" / "SAL_defines.h", sal / "include")
-        copy_asset(self.work / "salUtils" / "set-tai", sal / "bin")
+        make_sal_utils(config)
+        copy_asset(config.include_dir / "SAL_defines.h", sal / "include")
+        copy_asset(self.work / "java" / "bin" / "set-tai", sal / "bin")
         copy_asset(config.ts_sal_dir / "bin" / "update_leapseconds", sal / "bin")
         copy_asset(config.sal_prefix / "bin" / "avrogencpp", sal / "bin")
-        copy_asset(self.work / "lib" / "libsalUtils.so", sal / "lib")
+        copy_asset(self.work / "java" / "lib" / "libsalUtils.so", sal / "lib")
         copy_asset(config.scripts_dir / "leap-seconds.list", sal / "etc")
         copy_asset(config.ts_sal_dir / "setupKafka.env", sal / "setup.env")
         prefix_lib = config.sal_prefix / "lib"
@@ -293,19 +304,24 @@ class RpmBuilder:
             _merge_copy(path, sal / "lib")
         _merge_copy(config.sal_prefix / "include", sal)
         make_tarball(self.rpmbuild / "SOURCES" / f"{base_name}.tgz", self.work, base_name)
-        _merge_copy(base, self.rpmbuild / "BUILD")
+        copy_tree(base, build_copy)
         self._rpmbuild(spec, self.rpmbuild / "makerpm-utils.log", ["-bi", "-bl", "-v"], ["-bb", "-bl", "-v"])
 
 
 def run_rpm(config: Config, sysdict: SystemDictionary, iface: Interface) -> None:
     """Build the runtime RPM, and the test runtime RPM for C++ subsystems."""
     builder = RpmBuilder(config, sysdict, iface.subsys)
+    builder.check_libraries()
     steps = [(False, "runtime RPM")]
     if "cpp" in builder.languages:
         steps.append((True, "test runtime RPM"))
+    failed = []
     for with_test, what in steps:
         stdlog(f"Building {what} for {iface.subsys} subsystem")
         try:
             builder.update_runtime(with_test)
         except RpmError as err:
             stdlog(str(err))
+            failed.append(what)
+    if failed:
+        raise SalGenError(f"Building {' and '.join(failed)} for {iface.subsys} failed")

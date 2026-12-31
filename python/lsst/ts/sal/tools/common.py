@@ -27,12 +27,11 @@ __all__ = [
     "find_files",
     "readdir_glob",
     "make_tarball",
-    "replace_in_file",
     "run_logged",
     "CommandResult",
 ]
 
-_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+_TEMPLATES = Path(__file__).resolve().parent.parent / "data" / "templates"
 
 
 def _jinja_env() -> jinja2.Environment:
@@ -147,12 +146,6 @@ def make_tarball(tarball: Path, base: Path, name: str) -> list[str]:
     with tarfile.open(tarball, "w:gz", format=tarfile.GNU_FORMAT) as tar:
         add(name, tar)
     return members
-
-
-def replace_in_file(path: Path, old: str, new: str) -> None:
-    """``perl -pi -e 's/old/new/g' path`` for a literal *old* (bytes kept as is)."""
-    data = path.read_bytes()
-    path.write_bytes(data.replace(old.encode(), new.encode()))
 
 
 class CommandResult:
