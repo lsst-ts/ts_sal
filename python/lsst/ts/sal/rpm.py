@@ -293,11 +293,10 @@ class RpmBuilder:
         make_sal_utils(config)
         copy_asset(config.include_dir / "SAL_defines.h", sal / "include")
         copy_asset(self.work / "java" / "bin" / "set-tai", sal / "bin")
-        copy_asset(config.ts_sal_dir / "bin" / "update_leapseconds", sal / "bin")
+        # copy_asset(config.ts_sal_dir / "bin" / "update_leapseconds", sal / "bin")
         copy_asset(config.sal_prefix / "bin" / "avrogencpp", sal / "bin")
         copy_asset(self.work / "java" / "lib" / "libsalUtils.so", sal / "lib")
-        copy_asset(config.scripts_dir / "leap-seconds.list", sal / "etc")
-        copy_asset(config.ts_sal_dir / "setupKafka.env", sal / "setup.env")
+        # copy_asset(config.ts_sal_dir / "setupKafka.env", sal / "setup.env")
         prefix_lib = config.sal_prefix / "lib"
         for path in readdir_glob(prefix_lib):
             # cp -r into an existing directory merges (lib/pkgconfig)

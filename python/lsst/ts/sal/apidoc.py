@@ -21,11 +21,9 @@ from .config import Config
 from .log import SalGenError, is_verbose, stdlog
 from .sysdict import SystemDictionary
 from .jinja_render import JinjaRender
-from .tools.common import replace_in_file, run_logged
+from .tools.common import run_logged
 
-__all__ = ["run_apidoc", "build_docs", "upload_docs", "APIDOC_REPO"]
-
-APIDOC_REPO = "ssh://git@github.com/lsst-ts/ts_sal_apidoc"
+__all__ = ["run_apidoc", "build_docs"]
 
 
 class DocBuildError(Exception):
@@ -92,7 +90,7 @@ def build_docs(
 
     name = f"SAL_{csc}"
     cpp = "cpp" in sysdict[csc].runtime_languages
-    api_html = config.ts_sal_dir / "doc" / "_build" / "html" / "apiDocumentation"
+    api_html = config.work_dir / "doc" / "_build" / "html" / "apiDocumentation"
 
     progress(f"SAL apidoc - Processing {csc}")
     _remove(docbuild)
@@ -130,37 +128,6 @@ def build_docs(
 
     api_html.mkdir(parents=True, exist_ok=True)
     shutil.move(docbuild / "html", api_html / name)
-
-
-def upload_docs(config: Config, sysdict: SystemDictionary, docbuild: Path, progress: _Progress) -> None:
-    """Commit ``$TS_SAL_DIR/doc/_build`` to ts_sal_apidoc and push it."""
-    docbuild.mkdir(exist_ok=True)
-    repo = docbuild / "ts_sal_apidoc"
-    _remove(repo)
-    res = run_logged(["git", "clone", "-q", APIDOC_REPO], cwd=docbuild)
-    if not res:
-        progress(res.output)
-    if not repo.is_dir():
-        raise DocBuildError(f"couldn't change working directory to \"{repo}\": no such file or directory")
-    _remove(repo / "doc" / "_build")
-    (repo / "doc").mkdir(exist_ok=True)
-    shutil.copytree(config.ts_sal_dir / "doc" / "_build", repo / "doc" / "_build", symlinks=True)
-
-    progress("SAL apidoc - Rebuilding CSC index")
-    systems = [(name, sysdict[name].description or "N/A") for name in sysdict.systems]
-    (repo / "doc" / "sal-apis.rst").write_text(JinjaRender().render("sal-apis.rst.j2", systems=systems))
-
-    progress("SAL apidoc - Uploading to ts_sal_apidoc")
-    res = run_logged(["git", "add", "--all", "."], cwd=repo)
-    if not res:
-        progress(res.output)
-    res = run_logged(["git", "commit", "-m", "CI update"], cwd=repo)
-    if not res:
-        # TCL: an exit status error ("... exited abnormally") shows two lines only
-        progress("\n".join(res.output.split("\n")[:2]))
-    res = run_logged(["git", "push", "--no-progress", "--all"], cwd=repo)
-    if not res:
-        progress(res.output)
 
 
 def _remove(path: Path) -> None:

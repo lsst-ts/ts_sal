@@ -29,6 +29,7 @@ where = [ "python" ]
 
 [tool.setuptools.package-data]
 "lsst.ts.sal.data" = [
+  "apidoc/Doxyfile.in",
   "code/c/*.c",
   "code/templates/*.template",
   "code/templates/*.java",

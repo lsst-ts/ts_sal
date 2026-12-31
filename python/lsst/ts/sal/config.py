@@ -95,23 +95,6 @@ class Config:
     def avro_templates(self) -> Path:
         return self.work_dir / "avro-templates"
 
-    @property
-    def ts_sal_dir(self) -> Path:
-        """ts_sal checkout: ``TS_SAL_DIR``, or the tree of an editable install.
-
-        ``apidoc`` writes its HTML there, ``rpm`` needs files from it.
-        """
-        path = _env_path("TS_SAL_DIR", _PKG_DIR.parents[3])
-        assert path is not None
-        if not (path / "lsstsal" / "scripts").is_dir():
-            raise SalGenError(f"{path} is not a ts_sal checkout, please set TS_SAL_DIR")
-        return path
-
-    @property
-    def scripts_dir(self) -> Path:
-        """Supporting files of the ``rpm`` step."""
-        return self.ts_sal_dir / "lsstsal" / "scripts"
-
     def has(self, option: str) -> bool:
         return option in self.options
 
