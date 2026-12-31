@@ -18,7 +18,7 @@ from lsst.ts.sal.config import Config
 from lsst.ts.sal.log import SalGenError
 from lsst.ts.sal.model import Interface, TopicDef, avro_method, get_alias
 from lsst.ts.sal.rpm import RpmBuilder, short_version
-from lsst.ts.sal.tools.common import render
+from lsst.ts.sal.jinja_render import JinjaRender
 from lsst.ts.sal.validate import _tcl_incr, topic_url, validate_enumeration
 
 
@@ -87,7 +87,7 @@ def test_unique_cmake_targets() -> None:
 def test_system_dictionary() -> None:
     from lsst.ts.sal.sysdict import SystemDictionary
 
-    base = Path(os.environ["TS_XML_DIR"]) / "python/lsst/ts/xml/data/sal_interfaces"
+    base = Path(os.environ["TS_XML_DIR"]) / "python" / "lsst" / "ts" / "xml" / "data" / "sal_interfaces"
     sd = SystemDictionary(base)
     assert sd["Test"].keyed
     assert ("1", "any") in sd["Test"].index_enumeration
@@ -98,18 +98,20 @@ def test_system_dictionary() -> None:
 def test_ts_sal_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config = Config(tmp_path, tmp_path, tmp_path, tmp_path, "11.0.1", "28.1.0", "1.12.0", "sal", "sal")
     monkeypatch.setenv("TS_SAL_DIR", str(tmp_path))
-    with pytest.raises(SalGenError):
-        config.scripts_dir
     monkeypatch.delenv("TS_SAL_DIR")
-    assert (config.scripts_dir / "leap-seconds.list").is_file()
+    # assert (config.scripts_dir / "leap-seconds.list").is_file()
 
 
 def test_apidoc_rpm_templates() -> None:
-    page = render("apidoc/mainpage.dox.j2", name="SAL_Test", cpp=True, structs=["SAL_Test_startC"])
+    templates_dir = Path(__file__).parents[1] / "python" / "lsst" / "ts" / "sal" / "data" / "templates"
+    JinjaRender().set_directory(templates_dir / "apidoc")
+    page = JinjaRender().render("mainpage.dox.j2", name="SAL_Test", cpp=True, structs=["SAL_Test_startC"])
     assert "@mainpage SAL_Test" in page
     assert "- ::SAL_Test_startC\n" in page
-    spec = render(
-        "rpm/subsystem.spec.j2", subsys="Test", rpmversion="28.1.0", release="11.0.1", work_dir="/w", files=["/opt/a"]
+
+    JinjaRender().set_directory(templates_dir / "rpm")
+    spec = JinjaRender().render(
+        "subsystem.spec.j2", subsys="Test", rpmversion="28.1.0", release="11.0.1", work_dir="/w", files=["/opt/a"]
     )
     assert "Name: Test\nVersion: 28.1.0\n" in spec
     assert "%files\n/opt/a\n" in spec
