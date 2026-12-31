@@ -18,7 +18,7 @@ from ..cpptypes import Fragments
 from ..log import SalGenError, stdlog
 from ..model import Interface, avro_namespace
 from ..validate import topic_url
-from ._jinja_render import JinjaRender
+from ..jinja_render import JinjaRender
 
 __all__ = ["LibraryContext", "generate_library_sources", "tcl_lines"]
 

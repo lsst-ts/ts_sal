@@ -16,6 +16,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..cpptypes import CppProgram, Fragments
+from ..jinja_render import JinjaRender
 from ..log import SalGenError, stdlog, warn_banner
 from ..model import Interface
 from ..sysdict import SystemDictionary
@@ -24,7 +25,6 @@ from .fragments import build_fragments, fragments_for_structs, fragments_request
 from .headers import write_struct_headers
 from .library import generate_library_sources
 from .structs import parse_topic_structs
-from ._jinja_render import JinjaRender
 
 __all__ = ["generate_sal_cpp", "build_fragments"]
 

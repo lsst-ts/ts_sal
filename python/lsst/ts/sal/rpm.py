@@ -36,9 +36,10 @@ from .config import Config
 from .java import make_sal_utils
 from .log import SalGenError, is_verbose, stdlog
 from .maven import maven_release
+from .jinja_render import JinjaRender
 from .model import Interface
 from .sysdict import SystemDictionary
-from .tools.common import copy_asset, copy_tree, find_files, make_tarball, readdir_glob, render, run_logged
+from .tools.common import copy_asset, copy_tree, find_files, make_tarball, readdir_glob, run_logged
 
 __all__ = ["run_rpm", "RpmBuilder", "short_version"]
 
@@ -141,8 +142,7 @@ class RpmBuilder:
         spec_name = f"ts_sal_{subsys}_test.spec" if with_test else f"ts_sal_{subsys}.spec"
         spec = self.rpmbuild / "SPECS" / spec_name
         spec.write_text(
-            render(
-                "rpm/subsystem_test.spec.j2" if with_test else "rpm/subsystem.spec.j2",
+            JinjaRender().render("subsystem_test.spec.j2" if with_test else "subsystem.spec.j2",
                 subsys=subsys,
                 rpmversion=self.spec_version,
                 release=self.sal_version,
@@ -266,7 +266,7 @@ class RpmBuilder:
         """``generatemetarpm``/``generateATmetarpm``."""
         spec = self.rpmbuild / "SPECS" / f"{name}.spec"
         spec.write_text(
-            render(f"rpm/{name}.spec.j2", rpmversion=self.spec_version, release=self.sal_version, requires=requires)
+            JinjaRender().render(f"{name}.spec.j2", rpmversion=self.spec_version, release=self.sal_version, requires=requires)
         )
         tag = "meta" if name == "ts_sal_runtime" else "atmeta"
         self._rpmbuild(spec, self.rpmbuild / f"makerpm-{tag}.log", ["-ba", "-v"], qa_rpaths=False)
@@ -277,7 +277,7 @@ class RpmBuilder:
         version = self.sal_version
         spec = self.rpmbuild / "SPECS" / "ts_sal_utilsKafka.spec"
         spec.write_text(
-            render("rpm/ts_sal_utilsKafka.spec.j2", version=version, sal_version=version, work_dir=self.work)
+            JinjaRender().render("ts_sal_utilsKafka.spec.j2", version=version, sal_version=version, work_dir=self.work)
         )
         base_name = f"ts_sal_utilsKafka-{version}"
         base = self.work / base_name
@@ -289,7 +289,7 @@ class RpmBuilder:
         for sub in ("etc/systemd/system", "opt/lsst/ts_sal/bin", "opt/lsst/ts_sal/lib/pkgconfig",
                     "opt/lsst/ts_sal/etc", "opt/lsst/ts_sal/include"):
             (base / sub).mkdir(parents=True, exist_ok=True)
-        (base / "etc/systemd/system/ts_sal_settai.service").write_text(render("rpm/ts_sal_settai.service.j2"))
+        (base / "etc/systemd/system/ts_sal_settai.service").write_text(JinjaRender().render("ts_sal_settai.service.j2"))
         make_sal_utils(config)
         copy_asset(config.include_dir / "SAL_defines.h", sal / "include")
         copy_asset(self.work / "java" / "bin" / "set-tai", sal / "bin")
@@ -310,6 +310,8 @@ class RpmBuilder:
 
 def run_rpm(config: Config, sysdict: SystemDictionary, iface: Interface) -> None:
     """Build the runtime RPM, and the test runtime RPM for C++ subsystems."""
+    JinjaRender().set_directory(config.jinja_dir / "rpm")
+
     builder = RpmBuilder(config, sysdict, iface.subsys)
     builder.check_libraries()
     steps = [(False, "runtime RPM")]

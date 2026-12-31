@@ -20,7 +20,8 @@ from pathlib import Path
 from .config import Config
 from .log import SalGenError, is_verbose, stdlog
 from .sysdict import SystemDictionary
-from .tools.common import render, run_logged
+from .jinja_render import JinjaRender
+from .tools.common import replace_in_file, run_logged
 
 __all__ = ["run_apidoc", "build_docs", "upload_docs", "APIDOC_REPO"]
 
@@ -87,6 +88,8 @@ def build_docs(
     config: Config, sysdict: SystemDictionary, csc: str, docbuild: Path, progress: _Progress
 ) -> None:
     """Run Doxygen for one subsystem and publish its HTML."""
+    JinjaRender().set_directory(config.jinja_dir / "apidoc")
+
     name = f"SAL_{csc}"
     cpp = "cpp" in sysdict[csc].runtime_languages
     api_html = config.ts_sal_dir / "doc" / "_build" / "html" / "apiDocumentation"
@@ -106,7 +109,7 @@ def build_docs(
             raise DocBuildError(f"{header} not found - run 'salgeneratorKafka {csc} sal cpp' first")
         structs = doxygen_structs(header)
         inputs += [src, config.include_dir / "SAL_defines.h"]
-    mainpage.write_text(render("apidoc/mainpage.dox.j2", name=name, cpp=cpp, structs=structs))
+    mainpage.write_text(JinjaRender().render("mainpage.dox.j2", name=name, cpp=cpp, structs=structs))
 
     doxyfile = (config.apidoc_dir / "Doxyfile.in").read_text()
     for key, value in (
@@ -145,7 +148,7 @@ def upload_docs(config: Config, sysdict: SystemDictionary, docbuild: Path, progr
 
     progress("SAL apidoc - Rebuilding CSC index")
     systems = [(name, sysdict[name].description or "N/A") for name in sysdict.systems]
-    (repo / "doc" / "sal-apis.rst").write_text(render("apidoc/sal-apis.rst.j2", systems=systems))
+    (repo / "doc" / "sal-apis.rst").write_text(JinjaRender().render("sal-apis.rst.j2", systems=systems))
 
     progress("SAL apidoc - Uploading to ts_sal_apidoc")
     res = run_logged(["git", "add", "--all", "."], cwd=repo)

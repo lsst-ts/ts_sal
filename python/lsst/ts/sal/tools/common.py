@@ -21,7 +21,6 @@ import jinja2
 from ..log import trace
 
 __all__ = [
-    "render",
     "copy_asset",
     "copy_tree",
     "find_files",
@@ -30,25 +29,6 @@ __all__ = [
     "run_logged",
     "CommandResult",
 ]
-
-_TEMPLATES = Path(__file__).resolve().parent.parent / "data" / "templates"
-
-
-def _jinja_env() -> jinja2.Environment:
-    return jinja2.Environment(
-        loader=jinja2.FileSystemLoader(_TEMPLATES),
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-        undefined=jinja2.StrictUndefined,
-        autoescape=False,
-    )
-
-
-def render(template: str, **context: Any) -> str:
-    """Render ``templates/<template>`` with *context*."""
-    return _jinja_env().get_template(template).render(**context)
-
 
 def readdir_glob(directory: Path, suffix: str = "", prefix: str = "") -> list[Path]:
     """Entries of *directory* matching ``prefix*suffix`` in readdir order.

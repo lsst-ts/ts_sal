@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._jinja_render import JinjaRender
+from ..jinja_render import JinjaRender
 from .structs import TopicStruct
 
 __all__ = ["c_header", "lv_header", "write_struct_headers"]
